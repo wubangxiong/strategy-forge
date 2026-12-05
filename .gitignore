@@ -1,0 +1,16 @@
+# 原始素材 / 构建中间产物（不纳入仓库）
+策略20款/
+华丽10款/
+示例/
+量化网页项目提示词.txt
+__pycache__/
+*.pyc
+_*.py
+_*.ps1
+_sanitize_gate.py
+
+# 系统 / 编辑器
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>霓虹赛博 | CYBER QUANT ENGINE</title>
+<script src="../assets/echarts.min.js"></script>
+<link href="../assets/fonts/09a38f2e/fonts.css" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0118;--panel:rgba(20,6,48,.55);--panel2:rgba(30,10,60,.6);
+  --pink:#ff2fd6;--cyan:#00f0ff;--purple:#8a2bff;--yellow:#ffd60a;
+  --text:#eae6ff;--text2:#b8a8e8;--dim:#5c4d8f;--border:rgba(255,47,214,.22);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'Rajdhani','Microsoft YaHei',sans-serif;overflow:hidden;height:100vh;width:100vw}
+canvas#cyberBg{position:fixed;inset:0;z-index:0;opacity:.55;pointer-events:none}
+/* 天际线网格 */
+#skyline{position:fixed;bottom:0;left:0;width:100%;height:34vh;z-index:0;opacity:.5;pointer-events:none;
+  background:linear-gradient(180deg,transparent 0%,rgba(138,43,255,.06) 55%,rgba(255,47,214,.10) 100%);}
+#skyline::before{content:'';position:absolute;bottom:0;left:0;width:100%;height:100%;
+  background:
+    repeating-linear-gradient(0deg,transparent 0 26px,rgba(255,47,214,.12) 26px 27px),
+    repeating-linear-gradient(90deg,transparent 0 46px,rgba(0,240,255,.05) 46px 47px);
+  mask-image:linear-gradient(0deg,#000 0%,transparent 100%);-webkit-mask-image:linear-gradient(0deg,#000 0%,transparent 100%);}
+.scanline{position:fixed;left:0;width:100%;height:3px;z-index:998;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(0,240,255,.25),transparent);animation:scan 4s linear infinite}
+@keyframes scan{0%{top:-3px}100%{top:100%}}
+#loadingScreen{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .6s}
+#loadingScreen.hidden{opacity:0;visibility:hidden;pointer-events:none}
+.load-title{font-family:'Orbitron',sans-serif;font-size:34px;font-weight:900;letter-spacing:10px;
+  background:linear-gradient(90deg,var(--pink),var(--purple),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 0 18px rgba(255,47,214,.6));animation:titlePulse 1.6s ease-in-out infinite}
+@keyframes titlePulse{0%,100%{filter:drop-shadow(0 0 10px rgba(255,47,214,.5))}50%{filter:drop-shadow(0 0 26px rgba(255,47,214,.95))}}
+.load-bar{width:460px;height:4px;background:rgba(255,255,255,.06);margin-top:22px;border-radius:2px;overflow:hidden;box-shadow:0 0 14px rgba(0,240,255,.2)}
+.load-fill{height:100%;background:linear-gradient(90deg,var(--pink),var(--cyan));border-radius:2px;transition:width .06s;box-shadow:0 0 12px var(--cyan)}
+.load-status{margin-top:10px;font-size:11px;color:var(--text2);letter-spacing:3px;font-family:'Orbitron'}
+#main{position:relative;z-index:5;display:none;height:100vh;width:100vw;padding:10px;
+  grid-template-columns:1.6fr 1fr 340px;grid-template-rows:auto 1fr;gap:10px}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;backdrop-filter:blur(14px);overflow:hidden;position:relative;
+  box-shadow:0 0 24px rgba(255,47,214,.06),inset 0 0 30px rgba(138,43,255,.04)}
+.panel::after{content:'';position:absolute;top:0;left:-60%;width:40%;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);
+  animation:sweep 3.5s ease-in-out infinite}
+@keyframes sweep{0%{left:-60%}60%,100%{left:120%}}
+.ph{height:34px;display:flex;align-items:center;gap:8px;padding:0 14px;font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:3px;color:var(--text2);border-bottom:1px solid rgba(255,47,214,.14)}
+.ph .glow-dot{width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan);animation:dp 1s infinite}
+.ph .glow-dot.pink{background:var(--pink);box-shadow:0 0 10px var(--pink)}
+.ph .glow-dot.yellow{background:var(--yellow);box-shadow:0 0 10px var(--yellow)}
+@keyframes dp{0%,100%{opacity:1}50%{opacity:.25}}
+#tickPanel{grid-column:1;grid-row:1/3}
+#tickWrap{position:relative;height:calc(100% - 34px)}
+#tickChart{width:100%;height:100%}
+.tick-big{position:absolute;top:16px;right:22px;font-family:'Orbitron';font-size:40px;font-weight:900;color:#fff;text-shadow:0 0 22px var(--pink),0 0 50px rgba(255,47,214,.5);z-index:3}
+.tick-chg{position:absolute;top:64px;right:22px;font-family:'Orbitron';font-size:18px;font-weight:700;z-index:3}
+.marquee{position:absolute;bottom:12px;left:0;width:100%;overflow:hidden;z-index:3;height:26px}
+.marquee-in{display:flex;gap:40px;white-space:nowrap;animation:mq 26s linear infinite;font-family:'Orbitron';font-size:12px;color:var(--cyan);letter-spacing:2px;text-shadow:0 0 8px rgba(0,240,255,.6)}
+@keyframes mq{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+#signalPanel{grid-column:2;grid-row:1}
+.sig-row{display:flex;align-items:center;padding:7px 14px;gap:10px;border-bottom:1px solid rgba(255,255,255,.05)}
+.sig-row .lbl{font-size:10px;color:var(--dim);letter-spacing:2px;min-width:52px;font-family:'Orbitron'}
+.sig-row .val{font-family:'Orbitron';font-size:17px;font-weight:700;min-width:44px;text-align:right;transition:transform .12s}
+.sig-row .val.big{font-size:24px}
+.sig-row .val.pop{transform:scale(1.2)}
+.sig-chip{padding:2px 8px;border-radius:20px;font-size:9px;font-weight:700;letter-spacing:1px;font-family:'Orbitron'}
+.chip-buy{background:rgba(0,240,255,.14);color:var(--cyan);border:1px solid rgba(0,240,255,.4);box-shadow:0 0 8px rgba(0,240,255,.25)}
+.chip-sell{background:rgba(255,47,214,.14);color:var(--pink);border:1px solid rgba(255,47,214,.4);box-shadow:0 0 8px rgba(255,47,214,.25)}
+.chip-wait{background:rgba(255,214,10,.12);color:var(--yellow);border:1px solid rgba(255,214,10,.35)}
+.sig-div{height:1px;margin:2px 14px;background:linear-gradient(90deg,transparent,rgba(255,47,214,.3),transparent);position:relative}
+.sig-div span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(20,6,48,.9);padding:0 10px;font-size:9px;color:var(--dim);font-family:'Orbitron';letter-spacing:2px}
+#cyberGauge{grid-column:2;grid-row:2}
+#gaugeChart{width:100%;height:calc(100% - 34px)}
+#rightCol{grid-column:3;grid-row:1/3;display:flex;flex-direction:column;gap:10px}
+#eventPanel{flex:1.1;display:flex;flex-direction:column}
+.event-in{display:flex;gap:8px;padding:10px;border-bottom:1px solid rgba(255,47,214,.14)}
+.event-in input{flex:1;background:rgba(0,0,0,.3);border:1px solid var(--border);color:var(--text);font-size:13px;padding:8px 10px;border-radius:8px;outline:none;font-family:inherit;transition:border-color .3s}
+.event-in input:focus{border-color:var(--pink);box-shadow:0 0 12px rgba(255,47,214,.25)}
+.event-in button{background:linear-gradient(135deg,var(--pink),var(--purple));border:none;color:#fff;font-size:12px;font-weight:700;padding:8px 16px;border-radius:8px;cursor:pointer;font-family:'Orbitron';letter-spacing:1px;transition:all .3s}
+.event-in button:hover{box-shadow:0 0 18px rgba(255,47,214,.6);transform:translateY(-1px)}
+.event-in button:disabled{opacity:.4;cursor:not-allowed}
+#eventOut{flex:1;overflow-y:auto;padding:8px}
+.evt-card{padding:8px 10px;border:1px solid rgba(255,47,214,.16);border-radius:10px;margin-bottom:6px;background:rgba(138,43,255,.06);transition:all .3s}
+.evt-card:hover{border-color:var(--pink);box-shadow:0 0 14px rgba(255,47,214,.2)}
+.evt-card .t1{display:flex;justify-content:space-between;font-size:13px;font-weight:700}
+.evt-card .t2{font-size:11px;color:var(--text2);margin-top:3px}
+.evt-card .heat{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--pink),var(--cyan));margin-top:6px;transition:width .4s}
+#termPanel{flex:1;display:flex;flex-direction:column;background:rgba(2,0,10,.6)}
+#termOut{flex:1;overflow:hidden;padding:8px 12px;font-size:11px;line-height:1.7;font-family:'Orbitron';color:var(--cyan);letter-spacing:.5px}
+.neon-btn{position:relative;overflow:hidden}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:rgba(255,47,214,.3);border-radius:2px}::-webkit-scrollbar-track{background:transparent}
+@media(max-width:1100px){#main{grid-template-columns:1fr;grid-template-rows:auto auto auto;overflow-y:auto}#tickPanel,#signalPanel,#cyberGauge,#rightCol{grid-column:1;grid-row:auto}#tickPanel{height:60vh}#signalPanel{height:40vh}#cyberGauge{height:30vh}#rightCol{height:70vh}}
+</style>
+<script src="../assets/gate.js"></script>
+</head>
+<body>
+<canvas id="cyberBg"></canvas>
+<div class="scanline"></div>
+<div id="skyline"></div>
+
+<div id="loadingScreen">
+  <div class="load-title">CYBER QUANT</div>
+  <div class="load-bar"><div class="load-fill" id="loadFill"></div></div>
+  <div class="load-status" id="loadStatus">BOOTING NEURAL LINK ...</div>
+</div>
+
+<div id="main">
+  <!-- TICK -->
+  <div class="panel" id="tickPanel">
+    <div class="ph"><span class="glow-dot"></span>LIVE NEURAL TICK · NVDA <span style="margin-left:auto;color:var(--pink);">● ONLINE</span></div>
+    <div id="tickWrap">
+      <div id="tickChart"></div>
+      <div class="tick-big" id="tickPrice">146.80</div>
+      <div class="tick-chg" id="tickChg" style="color:var(--cyan);">+0.00%</div>
+      <div class="marquee"><div class="marquee-in" id="mq"></div></div>
+    </div>
+  </div>
+  <!-- SIGNAL -->
+  <div class="panel" id="signalPanel">
+    <div class="ph"><span class="glow-dot pink"></span>SIGNAL ENGINE <span style="margin-left:auto;color:var(--pink);">● LIVE</span></div>
+    <div id="sigBody"></div>
+  </div>
+  <!-- GAUGE -->
+  <div class="panel" id="cyberGauge">
+    <div class="ph"><span class="glow-dot yellow"></span>VOLATILITY CORE</div>
+    <div id="gaugeChart"></div>
+  </div>
+  <!-- RIGHT -->
+  <div id="rightCol">
+    <div class="panel" id="eventPanel">
+      <div class="ph"><span class="glow-dot pink"></span>HOT EVENT RADAR</div>
+      <div class="event-in">
+        <input id="evtInput" placeholder="输入热点事件，回车推演...">
+        <button onclick="runEvent()">推演</button>
+      </div>
+      <div id="eventOut"></div>
+    </div>
+    <div class="panel" id="termPanel">
+      <div class="ph"><span class="glow-dot"></span>CYBER TERMINAL <span style="margin-left:auto;color:var(--pink);">● LIVE</span></div>
+      <div id="termOut"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// 霓虹粒子背景
+const c=document.getElementById('cyberBg'),cx=c.getContext('2d');
+let W,H;function rs(){W=c.width=innerWidth;H=c.height=innerHeight}
+addEventListener('resize',rs);rs();
+const pts=[];for(let i=0;i<70;i++)pts.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.5,vy:(Math.random()-.5)*.5,r:Math.random()*2+1,ph:Math.random()*Math.PI*2,cl:Math.random()>.5?'0,240,255':'255,47,214'});
+function drawBg(){cx.clearRect(0,0,W,H);
+  // 网格
+  cx.strokeStyle='rgba(138,43,255,.12)';cx.lineWidth=1;
+  for(let x=0;x<W;x+=44){cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,H);cx.stroke()}
+  for(let y=0;y<H;y+=44){cx.beginPath();cx.moveTo(0,y);cx.lineTo(W,y);cx.stroke()}
+  // 粒子 + 连线
+  pts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;
+    cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.fillStyle='rgba('+p.cl+',.8)';cx.fill();
+    cx.shadowBlur=10;cx.shadowColor='rgba('+p.cl+',1)';});
+  cx.shadowBlur=0;
+  for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){const a=pts[i],b=pts[j],d=Math.hypot(a.x-b.x,a.y-b.y);
+    if(d<130){cx.strokeStyle='rgba('+a.cl+','+(1-d/130)*.3+')';cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke()}}
+  requestAnimationFrame(drawBg)}
+drawBg();
+
+// LOADING
+(function(){const f=document.getElementById('loadFill'),s=document.getElementById('loadStatus');let p=0;
+const msgs=['BOOTING NEURAL LINK...','加载量子行情源...','校准多空矩阵...','CYBER 引擎就绪'];
+function st(){if(p<100){p+=3+Math.random()*9;if(p>100)p=100;f.style.width=p+'%';s.textContent=msgs[Math.min(Math.floor(p/25),3)];setTimeout(st,45+Math.random()*30)}else{s.textContent='READY';setTimeout(()=>{document.getElementById('loadingScreen').classList.add('hidden');const m=document.getElementById('main');m.style.display='grid';initAll()},250)}}st()})();
+
+// TICK ENGINE
+let price=146.8,base=146.8,count=0,rets=[];
+const R=400;let tData=[],tInst=null;
+function initTick(){tInst=echarts.init(document.getElementById('tickChart'),null,{devicePixelRatio:devicePixelRatio||1});
+  tData=Array(R).fill(price);
+  tInst.setOption({backgroundColor:'transparent',animation:false,grid:{left:8,right:8,top:14,bottom:34},
+    xAxis:{type:'category',data:Array(R).fill(''),show:false},
+    yAxis:{show:false,min:'dataMin',max:'dataMax'},
+    series:[{type:'line',data:tData,symbol:'none',smooth:true,
+      lineStyle:{color:'#ff2fd6',width:2.5,shadowBlur:20,shadowColor:'#ff2fd6'},
+      areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(255,47,214,.4)'},{offset:.5,color:'rgba(138,43,255,.12)'},{offset:1,color:'rgba(0,240,255,0)'}])},
+      markPoint:{data:[{coord:[R-1,price],symbol:'diamond',symbolSize:14,itemStyle:{color:'#00f0ff',shadowBlur:18,shadowColor:'#00f0ff'}}],animation:false}}]})}
+function addTick(){count++;
+  let v=.003+Math.abs(Math.sin(count*.04))*.012,r=(Math.random()-.48)*v+Math.sin(count*.06)*.004+Math.sin(count*.15)*.0025;
+  if(Math.random()<.015)r*=(Math.random()>.5?3.5:-3.5);
+  price*=(1+r);price=Math.max(80,Math.min(350,price));
+  tData.push(+price.toFixed(2));tData.shift();
+  rets.push(r*100);if(rets.length>100)rets.shift();
+  const c=((price-base)/base*100);
+  document.getElementById('tickPrice').textContent=price.toFixed(2);
+  const e=document.getElementById('tickChg');e.textContent=(c>=0?'+':'')+c.toFixed(2)+'%';e.style.color=c>=0?'var(--cyan)':'var(--pink)';
+  const d=tData.slice();
+  tInst.setOption({series:[{data:d,markPoint:{data:[{coord:[d.length-1,+price.toFixed(2)]}]}}],yAxis:{min:Math.min.apply(null,d)*.996,max:Math.max.apply(null,d)*1.004}})}
+function updTick(){addTick()}
+
+// SIGNAL ENGINE
+let vol=50,score=65,wr=55,odd=2.0,risk='MED',pos=10,ev=2.5,kelly=8;
+function initSig(){let h='';
+  h+='<div class="sig-row"><span class="lbl">VOL</span><span class="val big" id="vVol" style="color:var(--cyan)">50</span><span class="sig-chip chip-wait" id="vVolT">正常</span></div>';
+  h+='<div class="sig-row"><span class="lbl">SCORE</span><span class="val big" id="vScore" style="color:var(--pink)">65</span><span class="sig-chip chip-buy" id="vScoreT">看多</span></div>';
+  h+='<div class="sig-div"><span>推导链路</span></div>';
+  h+='<div class="sig-row"><span class="lbl">胜率</span><span class="val" id="vWr" style="color:var(--cyan)">55%</span></div>';
+  h+='<div class="sig-row"><span class="lbl">赔率</span><span class="val" id="vOd" style="color:var(--yellow)">1:2.0</span></div>';
+  h+='<div class="sig-row"><span class="lbl">风险</span><span class="val" id="vRisk" style="color:var(--yellow)">MED</span></div>';
+  h+='<div class="sig-div"><span>执行决策</span></div>';
+  h+='<div class="sig-row"><span class="lbl">仓位</span><span class="val big" id="vPos" style="color:var(--cyan)">10%</span><span class="sig-chip chip-buy" id="vSig">▲ LONG</span></div>';
+  h+='<div class="sig-row" style="border:none"><span class="lbl">EV</span><span class="val" id="vEv" style="color:var(--cyan)">+2.5%</span><span style="font-size:10px;color:var(--dim);font-family:Orbitron">KELLY '+kelly+'%</span></div>';
+  document.getElementById('sigBody').innerHTML=h}
+function updSig(){
+  const aa=rets.reduce((a,b)=>a+Math.abs(b),0)/(rets.length||1);
+  vol=Math.min(100,Math.max(10,30+aa*8+Math.abs(Math.sin(count*.04))*15));
+  const tr=rets.length>20?rets.slice(-20).reduce((a,b)=>a+b,0)*3:0;
+  score=Math.min(100,Math.max(5,Math.round(vol*.35+50+tr*2+Math.sin(count*.04)*8+Math.sin(count*.07)*5)));
+  wr=Math.min(95,Math.max(10,40+(score-50)*.56));
+  odd=Math.min(5,Math.max(1.3,1+score/100*4));
+  risk=score>=70?'LOW':score>=45?'MED':'HIGH';
+  const p=wr/100,q=1-p,b=odd;kelly=Math.min(30,Math.max(1,Math.max(0,(p*b-q)/b)*100));
+  pos=+(kelly*.5).toFixed(1);if(risk==='HIGH')pos=Math.min(pos,8);if(risk==='MED')pos=Math.min(pos,18);
+  ev=+(wr/100*odd-(1-wr/100))*100/odd;ev=+ev.toFixed(2);
+  roll('vVol',Math.round(vol),0,'',vol>=60?'var(--pink)':'var(--cyan)');
+  const vt=document.getElementById('vVolT');vt.textContent=vol>=70?'高波动':vol>=40?'正常':'低波';vt.className='sig-chip '+(vol>=70?'chip-sell':vol>=40?'chip-wait':'chip-buy');
+  roll('vScore',Math.round(score),0,'',score>=70?'var(--pink)':'var(--yellow)');
+  const st=document.getElementById('vScoreT');
+  if(score>=75){st.textContent='强多';st.className='sig-chip chip-buy'}else if(score>=60){st.textContent='看多';st.className='sig-chip chip-buy'}else if(score>=45){st.textContent='中性';st.className='sig-chip chip-wait'}else if(score>=30){st.textContent='偏空';st.className='sig-chip chip-sell'}else{st.textContent='强空';st.className='sig-chip chip-sell'}
+  roll('vWr',Math.round(wr),0,'%',wr>=60?'var(--cyan)':'var(--pink)');
+  document.getElementById('vOd').textContent='1:'+odd.toFixed(1);
+  const re=document.getElementById('vRisk');re.textContent=risk;re.style.color=risk==='LOW'?'var(--cyan)':risk==='MED'?'var(--yellow)':'var(--pink)';
+  roll('vPos',pos,1,'%',pos>=15?'var(--cyan)':'var(--yellow)');
+  const ss=document.getElementById('vSig');
+  if(score>=65){ss.textContent='▲ LONG';ss.className='sig-chip chip-buy'}else if(score<=35){ss.textContent='▼ SHORT';ss.className='sig-chip chip-sell'}else{ss.textContent='◆ WAIT';ss.className='sig-chip chip-wait'}
+  roll('vEv',ev,2,'%',ev>=3?'var(--cyan)':ev>=1?'var(--yellow)':'var(--pink)');
+  // gauge
+  gInst.setOption({series:[{data:[{value:Math.round(vol),name:'VOL'}]}]});}
+function roll(id,val,dec,suf,cl){const el=document.getElementById(id);if(!el)return;
+  const st=parseFloat(el.textContent)||val;let s=0,N=8;
+  (function f(){if(s>=N){el.textContent=(val>=0&&suf?'+':'')+val.toFixed(dec)+suf;el.style.color=cl;el.classList.add('pop');setTimeout(()=>el.classList.remove('pop'),130);return}
+    s++;const r=st+(val-st)*(s/N)+(Math.random()-.5)*(val-st)*.6;el.textContent=(r>=0&&suf?'+':'')+r.toFixed(dec)+suf;el.style.color='var(--yellow)';setTimeout(f,14)})()}
+
+// GAUGE
+let gInst=null;
+function initGauge(){gInst=echarts.init(document.getElementById('gaugeChart'),null,{devicePixelRatio:devicePixelRatio||1});
+  gInst.setOption({backgroundColor:'transparent',series:[{type:'gauge',startAngle:210,endAngle:-30,min:0,max:100,radius:'88%',
+    axisLine:{lineStyle:{width:14,color:[[.4,'#00f0ff'],[.7,'#ffd60a'],[1,'#ff2fd6']]}},
+    pointer:{itemStyle:{color:'#fff',shadowBlur:12,shadowColor:'#ff2fd6'},width:5},
+    axisTick:{distance:-18,length:4,lineStyle:{color:'#fff'}},
+    splitLine:{distance:-22,length:8,lineStyle:{color:'#fff',width:2}},
+    axisLabel:{distance:-32,color:'#b8a8e8',fontSize:9,fontFamily:'Orbitron'},
+    title:{offsetCenter:[0,'62%'],color:'#5c4d8f',fontSize:10,fontFamily:'Orbitron'},
+    detail:{valueAnimation:true,offsetCenter:[0,'32%'],fontSize:26,fontWeight:900,color:'#fff',fontFamily:'Orbitron',formatter:'{value}'},
+    data:[{value:50,name:'波动率'}]}]})}
+
+// TERMINAL
+const syms=['NVDA','TSLA','AMD','META','AAPL','MSFT','BTC','ETH','DOGE'];
+const sigs=['LONG','SHORT','ACCUM','FLIP','HOLD','COVER','STOP'];
+const reas=['MACD金叉','RSI超卖','动量突破','量价背离','前高突破','均值回归','支撑反弹','VWAP收复','布林收窄'];
+function addLog(){const n=new Date();const ts=('0'+n.getHours()).slice(-2)+':'+('0'+n.getMinutes()).slice(-2)+':'+('0'+n.getSeconds()).slice(-2);
+  const s=syms[Math.random()*syms.length|0],sg=sigs[Math.random()*sigs.length|0],ra=reas[Math.random()*reas.length|0];
+  const rk=['LOW','MED','HIGH'][Math.random()*3|0];
+  const cl=sg==='LONG'||sg==='ACCUM'?'var(--cyan)':sg==='SHORT'||sg==='FLIP'?'var(--pink)':'var(--yellow)';
+  const rc=rk==='LOW'?'var(--cyan)':rk==='MED'?'var(--yellow)':'var(--pink)';
+  const sc=score>=65?'var(--cyan)':score>=45?'var(--yellow)':'var(--pink)';
+  const d=document.createElement('div');
+  d.innerHTML='<span style="color:var(--dim)">['+ts+']</span> <span style="color:var(--pink)">SCAN</span> <b style="color:#fff">'+s+'</b> $'+(price+(Math.random()-.5)*5).toFixed(2)+' | <span style="color:'+sc+'">'+Math.round(score)+'</span> | <span style="color:'+cl+'">'+sg+'</span> | <span style="color:'+rc+'">'+rk+'</span> | <span style="color:var(--text2)">'+ra+'</span>';
+  const t=document.getElementById('termOut');t.appendChild(d);
+  const ls=t.querySelectorAll('div');if(ls.length>40)ls[0].remove();
+  ls.forEach((l,i)=>{const p=ls.length-i;p>25?l.style.opacity=.08:p>15?l.style.opacity=.25:p>7?l.style.opacity=.6:l.style.opacity=1});
+  t.scrollTop=t.scrollHeight}
+
+// EVENT
+const FALLBACK=[['美联储降息预期升温，纳指新高',97],['减肥药GLP-1获批，概念涨停',96],['英伟达Q2财报超预期',98],['央行MLF续作5000亿',88],['华为AI芯片发布',94],['特斯拉FSD入华获批',95],['光伏组件价格企稳',72],['比特币重回6.5万美元',79],['低空经济扩容20城',93],['AI大模型备案破200家',85]];
+async function runEvent(){
+  const txt=document.getElementById('evtInput').value.trim();const out=document.getElementById('eventOut');
+  if(!txt){alert('请输入热点事件');return}
+  const key=window.getDSKey?window.getDSKey():'';
+  if(!key){if(window.openKeyGate)window.openKeyGate();return}
+  out.innerHTML='<div style="color:var(--cyan);font-family:Orbitron;font-size:11px;letter-spacing:2px;padding:14px">⏳ 神经链路推演中...</div>';
+  try{
+    const r=await fetch('https://api.deepseek.com/v1/chat/completions',{method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+      body:JSON.stringify({model:'deepseek-chat',messages:[{role:'user',content:'你是量化分析师。分析事件对A股板块影响，返回纯JSON：{"summary":"一句话","sectors":[{"name":"板块","direction":"利好/利空/中性","impact":1-10,"confidence":1-10,"reason":"20字内"}]}，至少6个板块。事件：'+txt}],temperature:.3,max_tokens:2048})});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const j=await r.json();const cs=j.choices[0].message.content.replace(/```json\s*/gi,'').replace(/```\s*/g,'').trim();
+    const res=JSON.parse(cs);
+    let h='<div style="color:var(--yellow);font-size:13px;font-weight:700;padding:6px 4px">📡 '+res.summary+'</div>';
+    res.sectors.forEach(s=>{
+      const dc=s.direction.includes('利好')?'var(--cyan)':s.direction.includes('利空')?'var(--pink)':'var(--yellow)';
+      h+='<div class="evt-card"><div class="t1"><span>'+s.name+'</span><span style="color:'+dc+'">'+s.direction+'</span></div>'+
+         '<div class="t2">'+s.reason+' · 置信度 '+s.confidence+'/10</div>'+
+         '<div class="heat" style="width:'+(s.impact*10)+'%"></div></div>'});
+    out.innerHTML=h;
+  }catch(e){out.innerHTML='<div style="color:var(--pink);padding:14px;font-size:12px">✕ 推演失败：'+e.message+'</div>'}
+}
+
+// MARQUEE
+function initMq(){const arr=['NVDA +2.4%','BTC 65,200','TSLA -1.1%','黄金 +0.8%','美元指数 -0.2%','纳指 +1.3%','原油 -2.0%','ETH +3.5%','美债 -0.4%','恒生科技 +2.1%'];
+  document.getElementById('mq').innerHTML=(arr.join('　◆　')+'　◆　')+(arr.join('　◆　')+'　◆　')}
+
+// INIT
+function initAll(){setTimeout(()=>dispatchEvent(new Event('resize')),200);
+  initTick();initSig();initGauge();initMq(); setInterval(addTick,60);setInterval(updSig,130);setInterval(addLog,90)}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='evtInput')runEvent()});
+addEventListener('resize',()=>{tInst&&tInst.resize();gInst&&gInst.resize()});
+</script>
+</body>
+</html>

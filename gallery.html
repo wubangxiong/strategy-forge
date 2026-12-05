@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>量化皮肤馆 · 10 款大屏</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#05070f;--panel:rgba(14,19,36,.72);--border:rgba(120,180,255,.14);
+  --text:#e9f1ff;--text2:#93a8c9;--dim:#5a6b8c;
+  --cyan:#00e5ff;--pink:#ff2fd6;--gold:#ffd76a;
+}
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--text);font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(60vw 60vw at 12% 8%,rgba(0,229,255,.10),transparent 60%),
+    radial-gradient(50vw 50vw at 88% 18%,rgba(255,47,214,.09),transparent 60%),
+    radial-gradient(60vw 60vw at 50% 100%,rgba(120,80,255,.10),transparent 60%)}
+body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(rgba(120,180,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(120,180,255,.04) 1px,transparent 1px);
+  background-size:44px 44px}
+.wrap{position:relative;z-index:2;max-width:1240px;margin:0 auto;padding:34px 22px 60px}
+/* header */
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:38px}
+.brand{display:flex;align-items:center;gap:11px}
+.logo{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;
+  font-size:19px;font-weight:900;color:#021018;background:linear-gradient(135deg,var(--cyan),var(--pink));
+  box-shadow:0 0 24px rgba(0,229,255,.35)}
+.brand b{font-size:16px;letter-spacing:2px}
+.brand span{display:block;font-size:10px;letter-spacing:3px;color:var(--dim);margin-top:2px}
+nav{margin-left:auto;display:flex;gap:9px;flex-wrap:wrap}
+nav a{font-size:12px;letter-spacing:1px;color:var(--text2);text-decoration:none;padding:7px 14px;border-radius:8px;
+  border:1px solid var(--border);transition:.22s;background:rgba(255,255,255,.02)}
+nav a:hover{color:var(--cyan);border-color:rgba(0,229,255,.45);box-shadow:0 0 16px rgba(0,229,255,.18)}
+nav a.primary{color:#021018;font-weight:700;background:linear-gradient(135deg,var(--cyan),var(--pink));border:none}
+nav a.primary:hover{color:#021018;box-shadow:0 0 24px rgba(0,229,255,.4)}
+/* hero */
+.hero{margin-bottom:36px}
+.hero h1{font-size:clamp(26px,4.4vw,44px);letter-spacing:4px;line-height:1.25;
+  background:linear-gradient(100deg,#fff 10%,var(--cyan) 42%,var(--pink) 72%,var(--gold));
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.hero p{margin-top:14px;max-width:780px;font-size:13px;line-height:2;color:var(--text2)}
+.hero .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.chip{font-size:10px;letter-spacing:1.5px;color:var(--text2);border:1px solid var(--border);border-radius:999px;padding:5px 12px;background:rgba(255,255,255,.025)}
+.chip b{color:var(--cyan);font-weight:600}
+/* grid */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px}
+.card{position:relative;background:var(--panel);border:1px solid var(--border);border-radius:16px;overflow:hidden;
+  text-decoration:none;color:inherit;transition:transform .3s,box-shadow .3s,border-color .3s;display:flex;flex-direction:column}
+.card:hover{transform:translateY(-5px);border-color:rgba(var(--accent-rgb),.55);box-shadow:0 20px 54px rgba(0,0,0,.55),0 0 34px rgba(var(--accent-rgb),.16)}
+.preview{position:relative;height:158px;overflow:hidden;background:var(--pv);border-bottom:1px solid rgba(255,255,255,.06)}
+.preview::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(5,7,15,.85));pointer-events:none}
+.pv-grid{position:absolute;inset:0;opacity:.5;
+  background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);
+  background-size:26px 26px}
+svg.spark{position:absolute;left:0;right:0;bottom:18px;width:100%;height:86px}
+.bars{position:absolute;left:14px;right:14px;bottom:18px;height:70px;display:flex;align-items:flex-end;gap:5px;opacity:.55}
+.bars i{flex:1;border-radius:2px 2px 0 0;background:linear-gradient(180deg,rgba(var(--accent-rgb),.95),rgba(var(--accent-rgb),.15))}
+.tag{position:absolute;top:12px;left:13px;z-index:2;font-size:9px;letter-spacing:1.5px;padding:3px 9px;border-radius:999px;
+  color:var(--accent);border:1px solid rgba(var(--accent-rgb),.5);background:rgba(3,6,14,.55);backdrop-filter:blur(6px)}
+.no{position:absolute;top:10px;right:13px;z-index:2;font-size:26px;font-weight:900;letter-spacing:1px;
+  color:transparent;-webkit-text-stroke:1px rgba(var(--accent-rgb),.6);opacity:.85}
+.body{padding:16px 17px 17px;display:flex;flex-direction:column;flex:1}
+.card h3{font-size:15px;letter-spacing:2px}
+.card h3 small{display:block;font-size:9px;letter-spacing:2.5px;color:var(--dim);margin-top:4px;font-weight:400}
+.card p{font-size:11.5px;line-height:1.85;color:var(--text2);margin:10px 0 14px;flex:1}
+.meta{display:flex;align-items:center;justify-content:space-between;padding-top:11px;border-top:1px dashed rgba(255,255,255,.07)}
+.meta span{font-size:10px;color:var(--dim);letter-spacing:.5px}
+.meta em{font-style:normal;font-size:11px;color:var(--accent);letter-spacing:1px;font-weight:700}
+/* factory section */
+.factory{margin-top:46px;background:linear-gradient(150deg,rgba(14,24,52,.9),rgba(8,12,24,.9));
+  border:1px solid rgba(0,229,255,.18);border-radius:18px;padding:26px 28px;position:relative;overflow:hidden}
+.factory::before{content:'';position:absolute;width:340px;height:340px;right:-120px;top:-140px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,47,214,.2),transparent 65%)}
+.factory h2{font-size:19px;letter-spacing:2px;margin-bottom:8px}
+.factory h2 b{color:var(--cyan)}
+.factory > p{font-size:12px;color:var(--text2);line-height:1.9;max-width:760px}
+.skins{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 20px}
+.skins span{font-size:11px;padding:6px 12px;border-radius:999px;border:1px solid var(--border);color:var(--text2);background:rgba(255,255,255,.025)}
+.skins span:hover{border-color:var(--cyan);color:var(--cyan)}
+.cta{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-size:12px;font-weight:700;letter-spacing:1px;
+  color:#021018;background:linear-gradient(135deg,var(--cyan),#7a5cff 60%,var(--pink));padding:11px 22px;border-radius:9px;
+  box-shadow:0 8px 30px rgba(0,229,255,.25);transition:.25s}
+.cta:hover{transform:translateY(-2px);box-shadow:0 12px 38px rgba(0,229,255,.4)}
+/* footer */
+footer{margin-top:46px;padding-top:20px;border-top:1px solid var(--border);display:flex;gap:14px;flex-wrap:wrap;
+  align-items:center;justify-content:space-between;font-size:11px;color:var(--dim);line-height:1.9}
+footer b{color:var(--gold);letter-spacing:1px;font-size:12px}
+footer a{color:var(--text2);text-decoration:none;border-bottom:1px dashed rgba(255,255,255,.18)}
+footer a:hover{color:var(--cyan)}
+@media(max-width:640px){.wrap{padding:24px 15px 44px}header{margin-bottom:26px}.hero{margin-bottom:26px}.factory{padding:22px 18px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">Δ</div>
+      <div><b>量化皮肤馆</b><span>QUANT SKIN GALLERY</span></div>
+    </div>
+    <nav>
+      <a class="primary" href="index.html">进入策略工厂 →</a>
+      <a href="index.html" title="11 款内置皮肤">11 款策略皮肤</a>
+      <a href="#factory">关于项目</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <h1>10 款量化大屏<br>每一款，都是一种市场情绪</h1>
+    <p>全部为单文件 HTML 页面，零后端、零安装。打开任意一款大屏即可查看实时 TICK 行情、信号引擎、波动率仪表盘与 AI 热点事件推演。首次进入需填写你自己的 DeepSeek API Key，Key 只保存在本机浏览器。</p>
+    <div class="chips">
+      <span class="chip">单文件 <b>HTML</b></span>
+      <span class="chip"><b>ECharts</b> 实时行情</span>
+      <span class="chip"><b>AI</b> 事件推演</span>
+      <span class="chip"><b>10</b> 款大屏皮肤</span>
+      <span class="chip"><b>11</b> 款策略工厂皮肤</span>
+    </div>
+  </section>
+
+  <section class="grid">
+    <a class="card" href="dashboards/01_neon.html" style="--accent:#00e5ff;--accent-rgb:0,229,255;--pv:linear-gradient(140deg,#070b1c,#0d1a3c 55%,#2a0a2a)">
+      <div class="preview"><div class="pv-grid"></div><span class="tag">CYBER NEON</span><span class="no">01</span>
+        <svg class="spark" viewBox="0 0 300 86" preserveAspectRatio="none"><polyline fill="none" stroke="#00e5ff" stroke-width="1.6" points="0,62 22,58 44,64 66,50 88,54 110,40 132,46 154,32 176,38 198,24 220,30 242,18 264,26 286,12 300,16"/><polyline fill="none" stroke="#ff2fd6" stroke-width="1" opacity=".65" points="0,70 22,66 44,72 66,58 88,62 110,50 132,56 154,44 176,50 198,38 220,44 242,34 264,40 286,28 300,32"/></svg>
+      </div>
+      <div class="body"><h3>霓虹赛博 <small>NEON</small></h3><p>深黑底 + 赛博紫网格 + 青粉粒子连线。实时 TICK 大图、多空信号灯、热点事件雷达三线联动。</p><div class="meta"><span>大屏 · 赛博</span><em>打开 →</em></div></div>
+    </a>
+
+    <a class="card" href="dashboards/02_holo.html" style="--accent:#5ef2ff;--accent-rgb:94,242,255;--pv:linear-gradient(140deg,#030b1a,#062a3a 60%,#0a1a2e)">
+      <div class="preview"><div class="pv-grid"></div><span class="tag">HOLO DEEP SPACE</span><span class="no">02</span>
+        <div class="bars"><i style="height:36%"></i><i style="height:52%"></i><i style="height:44%"></i><i style="height:68%"></i><i style="height:58%"></i><i style="height:80%"></i><i style="height:64%"></i><i style="height:92%"></i><i style="height:74%"></i><i style="height:58%"></i></div>
+      </div>
+      <div class="body"><h3>全息深空 <small>HOLO</small></h3><p>深空蓝黑 + 全息青色投影噪声 + 星尘漂移。全息抖动质感，像在太空舱里看盘。</p><div class="meta"><span>大屏 · 全息</span><em>打开 →</em></div></div>
+    </a>
+
+    <a class="card" href="dashboards/03_gold.html" style="--accent:#e8c97a;--accent-rgb:232,201,122;--pv:linear-gradient(140deg,#0c0a08,#241a0c 60%,#0c0a08)">
+      <div class="preview"><div class="pv-grid"></div><span class="tag">BLACK GOLD</span><span class="no">03</span>
+        <svg class="spark" viewBox="0 0 300 86" preserveAspectRatio="none"><polyline fill="none" stroke="#e8c97a" stroke-width="1.6" points="0,64 24,58 48,60 72,50 96,52 120,40 144,44 168,34 192,38 216,24 240,28 264,16 286,20 300,10"/></svg>
+      </div>
+      <div class="body"><h3>黑金奢藏 <small>GOLD</small></h3><p>黑金底 + 香槟金光泽 + 金库大门加载动画。沉稳、昂贵、克制，适合长线视角。</p><div class="meta"><span>大屏 · 奢华</span><em>打开 →</em></div></div>
+    </a>
+
+    <a class="card" href="dashboards/04_aurora.html" style="--accent:#9d7bff;--accent-rgb:157,123,255;--pv:linear-gradient(140deg,#120a2c,#2a1a5c 50%,#0a2a3c)">
+      <div class="preview"><div class="pv-grid"></div><span class="tag">AURORA FLUID</span><span class="no">04</span>
+        <div class="bars"><i style="height:44%"></i><i style="height:62%"></i><i style="height:54%"></i><i style="height:78%"></i><i style="height:66%"></i><i style="height:88%"></i><i style="height:70%"></i><i style="height:96%"></i><i style="height:80%"></i><i style="height:66%"></i></div>
+      </div>
+      <div class="body"><h3>极光流体 <small>AURORA</small></h3><p>深紫黑底 + 流体色块模糊漂移 + 渐变光晕。色相缓慢循环，长时间观看也不刺眼。</p><div class="meta"><span>大屏 · 流体</span><em>打开 →</em></div></div>
+    </a>
+
+    <a class="card" href="dashboards/05_matrix.html" style="--accent:#39ff88;--accent-rgb:57,255,136;--pv:linear-gradient(140deg,#020503,#04140a 65%,#020503)">
+      <div class="preview"><div class="pv-grid"></div><span class="tag">MATRIX HACKER</span><span class="no">05</span>
+        <svg class="spark" viewBox="0 0 300 86" preserveAspectRatio="none"><polyline fill="none" stroke="#39ff88" stroke-width="1.4" points="0,70 18,66 36,72 54,58 72,64 90,50 108,56 126,42 144,48 162,34 180,40 198,28 216,34 234,22 252,28 270,16 288,22 300,14"/></svg>
+      </div>
+      <div class="body"><h3>矩阵黑客 <small>MATRIX</small></h3><p>纯黑底 + 绿色字符雨 + CRT 扫描线与曲面屏效果。终端式看盘，极客感拉满。</p><div class="meta"><span>大屏 · 终端</span><em>打开 →</em></div></div>
+    </a>
+
+    <a class="card" href="dashboards/06_anime.html" style="--accent:#ff6b9d;--accent-rgb:255,107,157;--pv:linear-gradient(140deg,#0a1a3c,#1c2a6a 55%,#3c0a3c)">
+      <div class="preview"><div class="pv-grid"></div><span class="tag">ANIME HEAT</span><span class="no">06</span>
+        <div class="bars"><i style="height:52%"></i><i style="height:70%"></i><i style="height:58%"></i><i style="height:84%"></i><i style="height:66%"></i><i style="height:90%"></i><i style="height:74%"></i><i style="height:96%"></i><i style="height:82%"></i><i style="height:68%"></i></div>
+      </div>
+      <div class="body"><h3>二次元热血 <small>ANIME</small></h3><p>深蓝底 + 漫画网点 + 星芒闪烁 + 高饱和撞色。像热血番的决战分镜。</p><div class="meta"><span>大屏 · 漫画</span><em>打开 →</em></div></div>
+    </a>
+
+    <a class="card" href="dashboards/07_vapor.html" style="--accent:#ff77e1;--accent-rgb:255,119,225;--pv:linear-gradient(140deg,#2a0a3c,#5c1a6a 55%,#0a2a5c)">
+      <div class="preview"><div class="pv-grid"></div><span class="tag">VAPORWAVE</span><span class="no">07</span>
+        <svg class="spark" viewBox="0 0 300 86" preserveAspectRatio="none"><polyline fill="none" stroke="#ff77e1" stroke-width="1.6" points="0,64 24,60 48,64 72,52 96,56 120,42 144,48 168,34 192,40 216,26 240,32 264,18 288,24 300,12"/></svg>
+      </div>
+      <div class="body"><h3>蒸汽波复古 <small>VAPOR</small></h3><p>紫粉渐变 + 网格地平线 + 像素字体 + 复古 CRT。故障抖动，是 80 年代的未来。</p><div class="meta"><span>大屏 · 复古</span><em>打开 →</em></div></div>
+    </a>
+
+    <a class="card" href="dashboards/08_paint.html" style="--accent:#ffd76a;--accent-rgb:255,215,106;--pv:linear-gradient(140deg,#0a1a2c,#1c3c5c 50%,#0a2a1c)">
+      <div class="preview"><div class="pv-grid"></div><span class="tag">OIL PAINTING</span><span class="no">08</span>
+        <svg class="spark" viewBox="0 0 300 86" preserveAspectRatio="none"><polyline fill="none" stroke="#ffd76a" stroke-width="1.8" points="0,66 24,58 48,62 72,48 96,54 120,38 144,46 168,30 192,38 216,24 240,32 264,18 288,26 300,12"/></svg>
+      </div>
+      <div class="body"><h3>油画印象 <small>PAINT</small></h3><p>星夜漩涡背景 + 油画画布质感 + 深蓝/金/绿古典配色。把行情画成一幅星夜。</p><div class="meta"><span>大屏 · 油画</span><em>打开 →</em></div></div>
+    </a>
+
+    <a class="card" href="dashboards/09_ink.html" style="--accent:#d84a5e;--accent-rgb:216,74,94;--pv:linear-gradient(140deg,#f4efe2,#e8dfc8 60%,#d8cbb0)">
+      <div class="preview"><div class="pv-grid"></div><span class="tag" style="color:#8a2a2a;border-color:rgba(138,42,42,.5);background:rgba(255,250,240,.7)">CHINESE INK</span><span class="no" style="-webkit-text-stroke:1px rgba(138,42,42,.45)">09</span>
+        <svg class="spark" viewBox="0 0 300 86" preserveAspectRatio="none"><polyline fill="none" stroke="#3a2a1a" stroke-width="2" points="0,70 24,62 48,66 72,54 96,58 120,46 144,52 168,38 192,46 216,32 240,40 264,24 288,30 300,18"/></svg>
+      </div>
+      <div class="body"><h3>中国水墨 <small>INK</small></h3><p>宣纸底 + 墨迹晕染 + 朱砂印章 + 留白意境。唯一一款浅色东方审美大屏。</p><div class="meta"><span>大屏 · 水墨</span><em>打开 →</em></div></div>
+    </a>
+
+    <a class="card" href="dashboards/10_glass.html" style="--accent:#4aa8ff;--accent-rgb:74,168,255;--pv:linear-gradient(140deg,#dfe8f2,#eef4fb 55%,#d6e4f5)">
+      <div class="preview"><div class="pv-grid"></div><span class="tag" style="color:#1a5a9a;border-color:rgba(26,90,154,.45);background:rgba(255,255,255,.65)">GLASSMORPHISM</span><span class="no" style="-webkit-text-stroke:1px rgba(26,90,154,.4)">10</span>
+        <div class="bars"><i style="height:40%;background:linear-gradient(180deg,rgba(74,168,255,.9),rgba(74,168,255,.12))"></i><i style="height:58%;background:linear-gradient(180deg,rgba(74,168,255,.9),rgba(74,168,255,.12))"></i><i style="height:50%;background:linear-gradient(180deg,rgba(255,120,190,.9),rgba(255,120,190,.12))"></i><i style="height:74%;background:linear-gradient(180deg,rgba(74,168,255,.9),rgba(74,168,255,.12))"></i><i style="height:62%;background:linear-gradient(180deg,rgba(74,168,255,.9),rgba(74,168,255,.12))"></i><i style="height:86%;background:linear-gradient(180deg,rgba(255,120,190,.9),rgba(255,120,190,.12))"></i><i style="height:70%;background:linear-gradient(180deg,rgba(74,168,255,.9),rgba(74,168,255,.12))"></i><i style="height:94%;background:linear-gradient(180deg,rgba(74,168,255,.9),rgba(74,168,255,.12))"></i><i style="height:78%;background:linear-gradient(180deg,rgba(255,120,190,.9),rgba(255,120,190,.12))"></i><i style="height:64%;background:linear-gradient(180deg,rgba(74,168,255,.9),rgba(74,168,255,.12))"></i></div>
+      </div>
+      <div class="body"><h3>亮色玻璃 <small>GLASS</small></h3><p>浅灰蓝底 + 彩色光斑模糊漂移 + 玻璃拟态面板。清爽通透，适合白天与投屏。</p><div class="meta"><span>大屏 · 玻璃</span><em>打开 →</em></div></div>
+    </a>
+  </section>
+
+  <section class="factory" id="factory">
+    <h2>还想换一种心情？<b>策略工厂内置 11 款皮肤</b></h2>
+    <p>同一个策略工作台，一键换肤：实时 TICK 行情、80 根日 K 走动演练、12 大经典策略、回测引擎、参数调优、蒙特卡洛压力测试、AI 策略生成。皮肤切换即时生效，并记住你的选择。</p>
+    <div class="skins">
+      <span>雨夜赛博</span><span>蒸汽朋克</span><span>北欧极简</span><span>波普艺术</span><span>废土末日</span>
+      <span>复古太空</span><span>糖果物语</span><span>珠宝世家</span><span>荧光矩阵</span><span>敦煌风雅</span><span>深海幻境</span>
+    </div>
+    <a class="cta" href="index.html">进入策略工厂 · 11 皮肤 →</a>
+  </section>
+
+  <footer>
+    <div>量化皮肤馆 · 纯前端单文件项目 · 行情为模拟数据，仅用于教学演示，不构成投资建议</div>
+    <div>想体验专业机构量化？扫码加微信（右下角「📈 专业机构」） · <a href="index.html">返回主应用</a></div>
+  </footer>
+</div>
+</body>
+</html>

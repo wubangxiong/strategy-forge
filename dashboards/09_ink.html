@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>中国水墨 | INK QUANT 观澜</title>
+<script src="../assets/echarts.min.js"></script>
+<link href="../assets/fonts/a8271e50/fonts.css" rel="stylesheet">
+<style>
+:root{
+  --paper:#f2ead8;--paper2:#e8dfc8;--ink:#1a1a1a;--ink2:#3a3a3a;--verm:#b03a2e;--seal:#c03028;--gold:#8a6d3b;--muted:#6b6352;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:'ZCOOL XiaoWei','Microsoft YaHei',serif;overflow:hidden;height:100vh;width:100vw}
+/* 宣纸纹理 */
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;
+  background:repeating-radial-gradient(circle at 15% 20%,transparent 0 2px,rgba(120,100,70,.05) 2px 3px),
+             repeating-radial-gradient(circle at 75% 60%,transparent 0 3px,rgba(120,100,70,.04) 3px 4px);
+  background-size:120px 120px,180px 180px}
+/* 墨迹晕染 */
+.ink-blot{position:fixed;border-radius:50%;z-index:0;pointer-events:none;
+  background:radial-gradient(circle,rgba(26,26,26,.08),transparent 70%);filter:blur(6px)}
+.blot1{width:420px;height:420px;top:-120px;right:-100px;animation:blotMove 14s ease-in-out infinite}
+.blot2{width:360px;height:360px;bottom:-100px;left:-80px;animation:blotMove 17s ease-in-out infinite reverse}
+@keyframes blotMove{0%,100%{transform:translate(0,0)}50%{transform:translate(30px,-20px)}}
+canvas#inkLine{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.5}
+#loadingScreen{position:fixed;inset:0;background:var(--paper);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity 1s}
+#loadingScreen.hidden{opacity:0;visibility:hidden;pointer-events:none}
+/* 毛笔书写 */
+.brush-word{font-family:'Ma Shan Zheng',cursive;font-size:58px;color:var(--ink);letter-spacing:14px;
+  text-shadow:2px 2px 6px rgba(0,0,0,.12);position:relative;overflow:hidden;white-space:nowrap}
+.brush-word span{display:inline-block;opacity:0;animation:writeIn .5s ease-out forwards}
+@keyframes writeIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+.load-seal{width:52px;height:52px;margin-top:24px;background:var(--seal);border-radius:6px;display:flex;align-items:center;justify-content:center;
+  color:#f2ead8;font-family:'Ma Shan Zheng';font-size:20px;box-shadow:0 3px 8px rgba(176,58,46,.4);animation:stamp .8s cubic-bezier(.2,2,.4,1) both}
+@keyframes stamp{from{transform:scale(2.2) rotate(14deg);opacity:0}to{transform:scale(1) rotate(-4deg);opacity:1}}
+#main{position:relative;z-index:5;display:none;height:100vh;width:100vw;padding:12px;gap:12px;
+  grid-template-columns:1.6fr 1fr 320px;grid-template-rows:auto 1fr}
+.panel{background:rgba(248,240,222,.72);border:1px solid rgba(107,99,82,.28);position:relative;overflow:hidden;
+  box-shadow:0 4px 20px rgba(90,75,50,.1)}
+.ph{height:40px;display:flex;align-items:center;gap:10px;padding:0 16px;font-family:'ZCOOL XiaoWei';font-size:14px;letter-spacing:4px;color:var(--ink2);border-bottom:1px solid rgba(107,99,82,.2)}
+.ph .seal-mini{width:20px;height:20px;background:var(--seal);border-radius:3px;color:#f2ead8;font-size:11px;display:flex;align-items:center;justify-content:center;font-family:'Ma Shan Zheng';transform:rotate(-6deg)}
+.ph .ver-tag{margin-left:auto;font-family:'Ma Shan Zheng';font-size:17px;color:var(--verm);letter-spacing:2px}
+#tickPanel{grid-column:1;grid-row:1/3}
+#tickWrap{position:relative;height:calc(100% - 40px)}
+#tickChart{width:100%;height:100%}
+.ink-price{position:absolute;top:12px;right:20px;z-index:3;text-align:right}
+.ink-price .ip{font-family:'Ma Shan Zheng';font-size:40px;color:var(--ink);text-shadow:1px 1px 3px rgba(0,0,0,.15)}
+.ink-price .ic{font-size:15px;color:var(--ink2)}
+.poem{position:absolute;bottom:10px;left:16px;z-index:3;font-family:'Ma Shan Zheng',cursive;font-size:18px;color:var(--muted);letter-spacing:2px;font-style:italic}
+#taijiPanel{grid-column:2;grid-row:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#taiji{width:150px;height:150px;border-radius:50%;position:relative;animation:taijiSpin 14s linear infinite;
+  background:linear-gradient(90deg,var(--ink) 50%,var(--paper) 50%);box-shadow:0 0 30px rgba(26,26,26,.2),inset 0 0 0 3px var(--ink)}
+#taiji::before{content:'';position:absolute;left:50%;top:0;transform:translateX(-50%);width:75px;height:75px;border-radius:50%;
+  background:var(--paper);background:radial-gradient(circle at 50% 50%,var(--ink) 0 22%,transparent 23%)}
+#taiji::after{content:'';position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:75px;height:75px;border-radius:50%;
+  background:var(--ink);background:radial-gradient(circle at 50% 50%,var(--paper) 0 22%,transparent 23%)}
+@keyframes taijiSpin{to{transform:rotate(360deg)}}
+.taiji-text{margin-top:14px;font-family:'Ma Shan Zheng';font-size:20px;color:var(--ink2);letter-spacing:6px}
+.taiji-sub{margin-top:4px;font-size:13px;color:var(--muted);letter-spacing:2px}
+.taiji-bar{width:200px;height:8px;background:linear-gradient(90deg,var(--ink),var(--paper));border:1px solid var(--ink);margin-top:16px;position:relative;border-radius:4px;overflow:hidden}
+.taiji-bar i{position:absolute;left:50%;top:-2px;width:4px;height:12px;background:var(--verm);border-radius:2px;transition:left .6s}
+#guaPanel{grid-column:2;grid-row:2;padding:12px}
+.gua-title{font-family:'Ma Shan Zheng';font-size:22px;color:var(--verm);letter-spacing:4px;text-align:center}
+.gua-lines{margin:10px auto;display:flex;flex-direction:column;gap:7px;align-items:center}
+.gua-lines .gline{width:130px;height:4px;background:var(--ink);border-radius:2px;transition:all .5s}
+.gua-lines .gline.gap{background:linear-gradient(90deg,var(--ink) 0 46%,transparent 46% 54%,var(--ink) 54% 100%)}
+.gua-name{text-align:center;font-family:'Ma Shan Zheng';font-size:24px;color:var(--ink);margin-top:6px}
+.gua-desc{text-align:center;font-size:12px;color:var(--muted);margin-top:4px;letter-spacing:1px}
+.gua-stamp{width:44px;height:44px;background:var(--seal);color:#f2ead8;border-radius:4px;display:flex;align-items:center;justify-content:center;
+  font-family:'Ma Shan Zheng';font-size:16px;margin:12px auto 0;transform:rotate(-6deg);box-shadow:0 2px 6px rgba(176,58,46,.3);animation:stamp .7s ease-out both}
+#rightCol{grid-column:3;grid-row:1/3;display:flex;flex-direction:column;gap:12px}
+#eventPanel{flex:1.1;display:flex;flex-direction:column}
+.event-in{display:flex;gap:8px;padding:10px}
+.event-in input{flex:1;background:rgba(255,255,255,.5);border:1px solid rgba(107,99,82,.3);color:var(--ink);font-size:13px;padding:8px 14px;outline:none;font-family:'ZCOOL XiaoWei';transition:all .3s}
+.event-in input:focus{border-color:var(--verm)}
+.event-in button{background:var(--verm);border:1px solid var(--verm);color:var(--paper);font-size:13px;font-family:'Ma Shan Zheng';letter-spacing:3px;padding:8px 16px;cursor:pointer;transition:all .3s}
+.event-in button:hover{background:var(--seal);box-shadow:0 3px 10px rgba(176,58,46,.4)}
+.event-in button:disabled{opacity:.4}
+#eventOut{flex:1;overflow-y:auto;padding:8px}
+.xuan-card{border:1px solid rgba(107,99,82,.25);background:rgba(255,255,255,.35);margin-bottom:7px;padding:8px 12px;transition:all .3s;position:relative}
+.xuan-card:hover{border-color:var(--verm);box-shadow:0 2px 10px rgba(176,58,46,.15)}
+.xuan-card .r1{display:flex;justify-content:space-between;font-size:14px;font-weight:700}
+.xuan-card .r2{font-size:11px;color:var(--muted);margin-top:3px}
+.xuan-card .r2 i{font-style:normal;color:var(--verm);font-family:'Ma Shan Zheng';font-size:13px;margin-right:3px}
+.xuan-card .stroke-line{height:3px;background:var(--ink);margin-top:6px;opacity:.8;transition:width .6s}
+#termPanel{flex:1;display:flex;flex-direction:column}
+#termOut{flex:1;overflow:hidden;padding:8px 16px;font-size:13px;line-height:2.2;color:var(--ink2);font-family:'ZCOOL XiaoWei'}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:rgba(107,99,82,.4)}::-webkit-scrollbar-track{background:transparent}
+@media(max-width:1100px){#main{grid-template-columns:1fr;overflow-y:auto}#tickPanel{height:60vh}#taijiPanel,#guaPanel{height:auto}#rightCol{height:80vh}}
+</style>
+<script src="../assets/gate.js"></script>
+</head>
+<body>
+<canvas id="inkLine"></canvas>
+<div class="ink-blot blot1"></div>
+<div class="ink-blot blot2"></div>
+
+<div id="loadingScreen">
+  <div class="brush-word" id="brushWord"></div>
+  <div class="load-seal">观澜</div>
+</div>
+
+<div id="main">
+  <div class="panel" id="tickPanel">
+    <div class="ph"><span class="seal-mini">澜</span>观澜 · 行情走势 <span class="ver-tag">墨起</span></div>
+    <div id="tickWrap">
+      <div id="tickChart"></div>
+      <div class="ink-price"><div class="ip" id="ip">146.80</div><div class="ic" id="ic" style="color:var(--muted)">+0.00%</div></div>
+      <div class="poem" id="poem">笔走龙蛇，势如破竹</div>
+    </div>
+  </div>
+  <div class="panel" id="taijiPanel">
+    <div class="ph"><span class="seal-mini">道</span>太极多空 · TAICHI</div>
+    <div id="taiji"></div>
+    <div class="taiji-text" id="taijiText">阴阳平衡</div>
+    <div class="taiji-sub" id="taijiSub">多空相济 · 顺势而为</div>
+    <div class="taiji-bar"><i id="taijiCursor" style="left:50%"></i></div>
+  </div>
+  <div class="panel" id="guaPanel">
+    <div class="gua-title">卦象 · 信号</div>
+    <div class="gua-lines" id="guaLines">
+      <div class="gline"></div><div class="gline"></div><div class="gline"></div><div class="gline"></div><div class="gline gap"></div>
+    </div>
+    <div class="gua-name" id="guaName">乾为天</div>
+    <div class="gua-desc" id="guaDesc">元亨利贞 · 大吉之象</div>
+    <div class="gua-stamp" id="guaStamp">吉</div>
+  </div>
+  <div id="rightCol">
+    <div class="panel" id="eventPanel">
+      <div class="ph"><span class="seal-mini">策</span>事件推演 · 谋定后动</div>
+      <div class="event-in"><input id="evtInput" placeholder="输入热点事件..."><button onclick="runEvent()">推演</button></div>
+      <div id="eventOut"></div>
+    </div>
+    <div class="panel" id="termPanel">
+      <div class="ph"><span class="seal-mini">录</span>观澜日志 <span class="ver-tag">· 墨随</span></div>
+      <div id="termOut"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// 水墨山峦背景
+const c=document.getElementById('inkLine'),cx=c.getContext('2d');
+let W,H;function rs(){W=c.width=innerWidth;H=c.height=innerHeight}
+addEventListener('resize',rs);rs();
+function drawInk(){cx.clearRect(0,0,W,H);
+  // 远山
+  for(let layer=0;layer<3;layer++){
+    const base=H*.62+layer*H*.12,amp=40+layer*30,alpha=.05+layer*.05;
+    cx.beginPath();
+    for(let x=0;x<=W;x+=4){
+      const y=base+Math.sin(x*.004+layer*2)*amp+Math.sin(x*.012+layer)*amp*.4;
+      if(x===0)cx.moveTo(x,y);else cx.lineTo(x,y)}
+    cx.lineTo(W,H);cx.lineTo(0,H);cx.closePath();
+    cx.fillStyle='rgba(26,26,26,'+alpha+')';cx.fill()}
+  // 雾
+  const g=cx.createRadialGradient(W*.7,H*.5,0,W*.7,H*.5,W*.5);
+  g.addColorStop(0,'rgba(242,234,216,.5)');g.addColorStop(1,'transparent');
+  cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  requestAnimationFrame(drawInk)}
+drawInk();
+
+// LOADING 书法书写
+(function(){const el=document.getElementById('brushWord');
+  const word='观澜知势';
+  [...word].forEach((ch,i)=>{const sp=document.createElement('span');sp.textContent=ch;sp.style.animationDelay=(i*.28)+'s';el.appendChild(sp)});
+  setTimeout(()=>{document.getElementById('loadingScreen').classList.add('hidden');document.getElementById('main').style.display='grid';initAll()},2200)})();
+
+// TICK 水墨走势
+let price=146.8,base=146.8,count=0;
+const R=400;let tData=[],tInst=null;
+function initTick(){tInst=echarts.init(document.getElementById('tickChart'),null,{devicePixelRatio:devicePixelRatio||1});
+  tData=Array(R).fill(price);
+  tInst.setOption({backgroundColor:'transparent',animation:false,grid:{left:8,right:8,top:12,bottom:8},
+    xAxis:{type:'category',data:Array(R).fill(''),show:false},
+    yAxis:{show:false,min:'dataMin',max:'dataMax'},
+    series:[{type:'line',data:tData,symbol:'none',smooth:true,
+      lineStyle:{color:'#1a1a1a',width:3,shadowBlur:8,shadowColor:'rgba(26,26,26,.4)'},
+      areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(26,26,26,.18)'},{offset:1,color:'transparent'}])},
+      markPoint:{data:[{coord:[R-1,price],symbol:'circle',symbolSize:10,itemStyle:{color:'#c03028',shadowBlur:8,shadowColor:'#c03028'}}],animation:false}}]})}
+const poems=[['笔走龙蛇，势如破竹','墨起'],['万壑争流，多头澎湃','势起'],['浮云蔽日，静待风来','守拙'],['青山遮不住，毕竟东流去','顺势'],['一池春水，波澜不惊','观静'],['铁画银钩，转折分明','转势']];
+function addTick(){count++;
+  let v=.003+Math.abs(Math.sin(count*.04))*.012,r=(Math.random()-.48)*v+Math.sin(count*.06)*.004;
+  if(Math.random()<.015)r*=(Math.random()>.5?3.5:-3.5);
+  price*=(1+r);price=Math.max(80,Math.min(350,price));
+  tData.push(+price.toFixed(2));tData.shift();
+  const cc=((price-base)/base*100);
+  document.getElementById('ip').textContent=price.toFixed(2);
+  const e=document.getElementById('ic');e.textContent=(cc>=0?'+':'')+cc.toFixed(2)+'%';e.style.color=cc>=0?'var(--verm)':'var(--muted)';
+  const d=tData.slice();
+  tInst.setOption({series:[{data:d,markPoint:{data:[{coord:[d.length-1,+price.toFixed(2)]}]}}],yAxis:{min:Math.min.apply(null,d)*.996,max:Math.max.apply(null,d)*1.004}});
+  if(count%130===0){const p=poems[Math.random()*poems.length|0];document.getElementById('poem').textContent=p[0]}
+  updTaiji(cc);updGua(cc)}
+
+// TAICHI
+function updTaiji(cc){
+  const t=document.getElementById('taiji');
+  t.style.animationDuration=(cc>=0?10:18)+'s';
+  document.getElementById('taijiText').textContent=cc>=0?'阳盛 · 多方':cc<0?'阴盛 · 空方':'阴阳平衡';
+  document.getElementById('taijiSub').textContent=cc>=0?'顺势而为 · 向阳而生':cc<0?'避其锋芒 · 蓄势待发':'多空相济 · 待时而动';
+  document.getElementById('taijiCursor').style.left=(50+cc*2)+'%'}
+
+// GUA 卦象
+const GUAS=[
+  {name:'乾为天',desc:'元亨利贞 · 大吉之象',lines:[1,1,1,1,1],stamp:'吉'},
+  {name:'坤为地',desc:'厚德载物 · 静待时机',lines:[0,0,0,0,0],stamp:'平'},
+  {name:'水雷屯',desc:'万事初生 · 谨慎前行',lines:[1,0,0,1,1],stamp:'慎'},
+  {name:'火天大有',desc:'火天大有 · 丰盛之象',lines:[1,1,1,1,1],stamp:'吉'},
+  {name:'地天泰',desc:'天地交泰 · 通达之象',lines:[1,1,1,0,0],stamp:'吉'},
+  {name:'山风蛊',desc:'积弊待革 · 先守后攻',lines:[0,0,1,1,0],stamp:'慎'},
+  {name:'泽水困',desc:'困知勉行 · 不宜冒进',lines:[1,0,1,0,1],stamp:'凶'},
+  {name:'风天小畜',desc:'小有积蓄 · 蓄力待发',lines:[1,1,1,1,0],stamp:'平'},
+];
+let lastGua=-1;
+function updGua(cc){
+  if(count%90!==0)return;
+  let idx;
+  if(cc>1.2)idx=0;else if(cc>0.5)idx=3;else if(cc>0)idx=4;else if(cc>-0.5)idx=7;else if(cc>-1.2)idx=5;else idx=6;
+  if(idx===lastGua)idx=(idx+1)%GUAS.length;
+  lastGua=idx;
+  const g=GUAS[idx];
+  const lines=document.getElementById('guaLines');
+  [...lines.children].forEach((el,i)=>{
+    el.className='gline '+(g.lines[i]?'':'gap');
+    el.style.animation='none';void el.offsetWidth;
+    el.style.animation='writeIn .5s ease-out '+(i*.12)+'s both'});
+  document.getElementById('guaName').textContent=g.name;
+  document.getElementById('guaDesc').textContent=g.desc;
+  document.getElementById('guaStamp').textContent=g.stamp;
+  document.getElementById('guaStamp').style.animation='none';void document.getElementById('guaStamp').offsetWidth;
+  document.getElementById('guaStamp').style.animation='stamp .7s ease-out both'}
+
+// TERMINAL 观澜日志
+function addLog(){const notes=['峰回路转，量价相随','势起于微末，成于坚守','静水深流，暗藏主力','逆水行舟，不进则退','长风破浪，直挂云帆','守拙藏锋，待势而动','云开见日，曙光初现'];
+  const d=document.createElement('div');
+  d.innerHTML='<span style="color:var(--verm);font-family:Ma Shan Zheng;font-size:16px">墨</span>　'+notes[Math.random()*notes.length|0];
+  const t=document.getElementById('termOut');t.appendChild(d);
+  const ls=t.querySelectorAll('div');if(ls.length>28)ls[0].remove();
+  ls.forEach((l,i)=>{const p=ls.length-i;p>18?l.style.opacity=.12:p>10?l.style.opacity=.35:p>5?l.style.opacity=.6:l.style.opacity=1});
+  t.scrollTop=t.scrollHeight}
+
+// EVENT
+async function runEvent(){
+  const txt=document.getElementById('evtInput').value.trim();const out=document.getElementById('eventOut');
+  if(!txt){alert('请输入热点事件');return}
+  const key=window.getDSKey?window.getDSKey():'';
+  if(!key){if(window.openKeyGate)window.openKeyGate();return}
+  out.innerHTML='<div style="color:var(--verm);padding:14px;font-family:Ma Shan Zheng;font-size:18px;letter-spacing:2px">⏳ 推演中，运筹帷幄...</div>';
+  try{
+    const r=await fetch('https://api.deepseek.com/v1/chat/completions',{method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+      body:JSON.stringify({model:'deepseek-chat',messages:[{role:'user',content:'你是量化分析师。分析事件对A股板块影响，返回纯JSON：{"summary":"一句话","sectors":[{"name":"板块","direction":"利好/利空/中性","impact":1-10,"confidence":1-10,"reason":"20字内"}]}，至少6个板块。事件：'+txt}],temperature:.3,max_tokens:2048})});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const j=await r.json();const cs=j.choices[0].message.content.replace(/```json\s*/gi,'').replace(/```\s*/g,'').trim();
+    const res=JSON.parse(cs);
+    let h='<div style="color:var(--verm);font-family:Ma Shan Zheng;font-size:19px;padding:6px 4px">✦ '+res.summary+'</div>';
+    res.sectors.forEach(s=>{
+      const dc=s.direction.includes('利好')?'var(--verm)':s.direction.includes('利空')?'var(--ink)':'var(--muted)';
+      h+='<div class="xuan-card"><div class="r1"><span>'+s.name+'</span><span style="color:'+dc+'">'+s.direction+'</span></div>'+
+         '<div class="r2"><i>笺</i>'+s.reason+' · 把握度 '+s.confidence+'/10</div>'+
+         '<div class="stroke-line" style="width:'+(s.impact*10)+'%"></div></div>'});
+    out.innerHTML=h;
+  }catch(e){out.innerHTML='<div style="color:var(--ink);padding:14px">✕ 推演失败：'+e.message+'</div>'}
+}
+
+function initAll(){setTimeout(()=>dispatchEvent(new Event('resize')),200);
+  initTick();
+  setInterval(addTick,90);setInterval(addLog,250)}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='evtInput')runEvent()});
+addEventListener('resize',()=>{tInst&&tInst.resize()});
+</script>
+</body>
+</html>

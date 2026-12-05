@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>矩阵黑客 | MATRIX HACK QUANT</title>
+<script src="../assets/echarts.min.js"></script>
+<link href="../assets/fonts/74c2fbc7/fonts.css" rel="stylesheet">
+<style>
+:root{
+  --bg:#000;--green:#00ff41;--green2:#00cc33;--green3:#007a1f;--white:#d0ffd0;--dim:#0a4d1a;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--green);font-family:'Share Tech Mono',monospace;overflow:hidden;height:100vh;width:100vw}
+canvas#matrixRain{position:fixed;inset:0;z-index:0;pointer-events:none}
+/* CRT 效果 */
+.crt::before{content:'';position:fixed;inset:0;z-index:998;pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent 0 2px,rgba(0,0,0,.25) 2px 4px)}
+.crt::after{content:'';position:fixed;inset:0;z-index:999;pointer-events:none;
+  background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.5) 100%)}
+#loadingScreen{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .5s}
+#loadingScreen.hidden{opacity:0;visibility:hidden;pointer-events:none}
+.typing{font-size:15px;letter-spacing:2px;border-right:8px solid var(--green);animation:cursor 1s steps(1) infinite;white-space:nowrap;overflow:hidden;text-shadow:0 0 8px var(--green)}
+@keyframes cursor{50%{border-color:transparent}}
+#main{position:relative;z-index:5;display:none;height:100vh;width:100vw;padding:8px;gap:8px;
+  grid-template-columns:1.5fr 1fr 340px;grid-template-rows:auto 1fr}
+.panel{background:rgba(0,20,5,.82);border:1px solid rgba(0,255,65,.3);position:relative;overflow:hidden;
+  box-shadow:0 0 18px rgba(0,255,65,.08),inset 0 0 30px rgba(0,255,65,.03)}
+.panel::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--green),transparent)}
+.ph{height:28px;display:flex;align-items:center;gap:8px;padding:0 12px;font-size:10px;letter-spacing:2px;color:var(--green2);border-bottom:1px solid rgba(0,255,65,.15)}
+.ph .cursor{display:inline-block;width:8px;height:13px;background:var(--green);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+#tickPanel{grid-column:1;grid-row:1/3}
+#tickWrap{position:relative;height:calc(100% - 28px)}
+#tickChart{width:100%;height:100%}
+.hack-price{position:absolute;top:12px;right:18px;z-index:3;text-align:right}
+.hack-price .hp{font-size:32px;font-weight:700;color:var(--white);text-shadow:0 0 12px var(--green)}
+.hack-price .hc{font-size:13px}
+.decrypt-bar{position:absolute;bottom:10px;left:0;right:0;z-index:3;padding:0 16px;font-size:10px;color:var(--green3);letter-spacing:2px}
+.decrypt-bar .deco{overflow:hidden;white-space:nowrap}
+#firewallPanel{grid-column:2;grid-row:1}
+.fw-item{display:flex;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid rgba(0,255,65,.08);font-size:11px}
+.fw-item .ic{width:10px;height:10px;border-radius:2px;background:var(--green);box-shadow:0 0 6px var(--green);animation:blink 1.4s infinite}
+.fw-item .ic.off{background:var(--green3);box-shadow:none;animation:none}
+.fw-item .ic.warn{background:#ffd60a;box-shadow:0 0 6px #ffd60a}
+.fw-item .pct{margin-left:auto;font-weight:700}
+#crackPanel{grid-column:2;grid-row:2}
+#crackChart{width:100%;height:calc(100% - 28px)}
+#rightCol{grid-column:3;grid-row:1/3;display:flex;flex-direction:column;gap:8px}
+#eventPanel{flex:1.1;display:flex;flex-direction:column}
+.event-in{display:flex;gap:6px;padding:8px}
+.event-in input{flex:1;background:rgba(0,20,5,.9);border:1px solid rgba(0,255,65,.3);color:var(--green);font-size:11px;padding:7px 10px;outline:none;font-family:inherit;transition:all .3s}
+.event-in input:focus{border-color:var(--green);box-shadow:0 0 10px rgba(0,255,65,.3)}
+.event-in button{background:rgba(0,255,65,.1);border:1px solid var(--green);color:var(--green);font-size:11px;padding:7px 12px;cursor:pointer;font-family:inherit;letter-spacing:1px;transition:all .3s}
+.event-in button:hover{background:var(--green);color:#000;box-shadow:0 0 14px rgba(0,255,65,.5)}
+.event-in button:disabled{opacity:.4}
+#eventOut{flex:1;overflow-y:auto;padding:6px 8px}
+.hack-card{border:1px solid rgba(0,255,65,.2);padding:7px 10px;margin-bottom:5px;background:rgba(0,255,65,.03);transition:all .3s}
+.hack-card:hover{border-color:var(--green);box-shadow:0 0 10px rgba(0,255,65,.2)}
+.hack-card .l1{display:flex;justify-content:space-between;font-size:12px;font-weight:700}
+.hack-card .l2{font-size:9px;color:var(--green3);margin-top:2px;letter-spacing:1px}
+.prog{height:3px;background:rgba(0,255,65,.1);margin-top:5px}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--green3),var(--green));transition:width .5s}
+#termPanel{flex:1;display:flex;flex-direction:column}
+#termOut{flex:1;overflow:hidden;padding:6px 12px;font-size:10px;line-height:1.9;color:var(--green);letter-spacing:1px}
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:var(--green3)}::-webkit-scrollbar-track{background:transparent}
+@media(max-width:1100px){#main{grid-template-columns:1fr;overflow-y:auto}#tickPanel{height:60vh}#firewallPanel,#crackPanel{height:auto}#rightCol{height:80vh}}
+</style>
+<script src="../assets/gate.js"></script>
+</head>
+<body class="crt">
+<canvas id="matrixRain"></canvas>
+
+<div id="loadingScreen">
+  <div class="typing" id="loadText">> 正在入侵全球金融市场...</div>
+</div>
+
+<div id="main">
+  <div class="panel" id="tickPanel">
+    <div class="ph"><span class="cursor"></span>decrypt stream :: NVDA <span style="margin-left:auto;color:var(--green)">[LIVE]</span></div>
+    <div id="tickWrap">
+      <div id="tickChart"></div>
+      <div class="hack-price"><div class="hp" id="hp">146.80</div><div class="hc" id="hc" style="color:var(--green)">+0.00%</div></div>
+      <div class="decrypt-bar"><div class="deco" id="deco"></div></div>
+    </div>
+  </div>
+  <div class="panel" id="firewallPanel">
+    <div class="ph"><span class="cursor"></span>firewall status · 防火墙节点</div>
+    <div id="fwBody"></div>
+  </div>
+  <div class="panel" id="crackPanel">
+    <div class="ph"><span class="cursor"></span>crack wave · 破解波形</div>
+    <div id="crackChart"></div>
+  </div>
+  <div id="rightCol">
+    <div class="panel" id="eventPanel">
+      <div class="ph"><span class="cursor"></span>intel decode · 情报解码</div>
+      <div class="event-in"><input id="evtInput" placeholder="> 输入事件情报..."><button onclick="runEvent()">解码</button></div>
+      <div id="eventOut"></div>
+    </div>
+    <div class="panel" id="termPanel">
+      <div class="ph"><span class="cursor"></span>root shell <span style="margin-left:auto;color:var(--green)">[LIVE]</span></div>
+      <div id="termOut"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// 矩阵字符雨
+const c=document.getElementById('matrixRain'),cx=c.getContext('2d');
+let W,H;function rs(){W=c.width=innerWidth;H=c.height=innerHeight;cols=Math.floor(W/14);drops=Array(cols).fill(0).map(()=>Math.random()*-60)}
+addEventListener('resize',rs);rs();
+const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789$#@%&*<>/=+¥¥¥¥';
+let cols,fs=13,drops;
+function drawRain(){cx.fillStyle='rgba(0,0,0,.08)';cx.fillRect(0,0,W,H);
+  cx.font=fs+'px Share Tech Mono';
+  for(let i=0;i<cols;i++){
+    const ch=chars[Math.random()*chars.length|0];
+    const y=drops[i]*fs;
+    cx.fillStyle=i%3===0?'#00ff41':'#007a1f';
+    cx.shadowColor='#00ff41';cx.shadowBlur=6;
+    cx.fillText(ch,i*14,y);
+    cx.shadowBlur=0;
+    if(y>H&&Math.random()>.975)drops[i]=0;
+    drops[i]++}
+  requestAnimationFrame(drawRain)}
+drawRain();
+
+// LOADING 打字机
+(function(){const el=document.getElementById('loadText');
+  const lines=['> 正在入侵全球金融市场...','> 破解纳斯达克防火墙...','> 注入量化交易模块...','> 窃取多空密钥...','> ACCESS GRANTED · 已进入系统'];
+  let li=0,ci=0;
+  function type(){const line=lines[li];
+    if(ci<=line.length){el.textContent=line.slice(0,ci);ci++;setTimeout(type,28)}
+    else if(li<lines.length-1){ci=0;li++;setTimeout(type,350)}
+    else{setTimeout(()=>{document.getElementById('loadingScreen').classList.add('hidden');document.getElementById('main').style.display='grid';initAll()},400)}}
+  type()})();
+
+// TICK
+let price=146.8,base=146.8,count=0;
+const R=400;let tData=[],tInst=null;
+function initTick(){tInst=echarts.init(document.getElementById('tickChart'),null,{devicePixelRatio:devicePixelRatio||1});
+  tData=Array(R).fill(price);
+  tInst.setOption({backgroundColor:'transparent',animation:false,grid:{left:8,right:8,top:12,bottom:8},
+    xAxis:{type:'category',data:Array(R).fill(''),show:false},
+    yAxis:{show:false,min:'dataMin',max:'dataMax'},
+    series:[{type:'line',data:tData,symbol:'none',smooth:false,
+      lineStyle:{color:'#00ff41',width:2,shadowBlur:12,shadowColor:'#00ff41'},
+      areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(0,255,65,.25)'},{offset:1,color:'transparent'}])},
+      markPoint:{data:[{coord:[R-1,price],symbol:'rect',symbolSize:[8,8],itemStyle:{color:'#00ff41',shadowBlur:10,shadowColor:'#00ff41'}}],animation:false}}]})}
+function addTick(){count++;
+  let v=.003+Math.abs(Math.sin(count*.04))*.012,r=(Math.random()-.48)*v+Math.sin(count*.06)*.004;
+  if(Math.random()<.015)r*=(Math.random()>.5?3.5:-3.5);
+  price*=(1+r);price=Math.max(80,Math.min(350,price));
+  tData.push(+price.toFixed(2));tData.shift();
+  const cc=((price-base)/base*100);
+  document.getElementById('hp').textContent=price.toFixed(2);
+  const e=document.getElementById('hc');e.textContent=(cc>=0?'+':'')+cc.toFixed(2)+'%';e.style.color=cc>=0?'var(--green)':'var(--red)';
+  const d=tData.slice();
+  tInst.setOption({series:[{data:d,markPoint:{data:[{coord:[d.length-1,+price.toFixed(2)]}]}}],yAxis:{min:Math.min.apply(null,d)*.996,max:Math.max.apply(null,d)*1.004}});
+  // 解密滚动字符
+  const deco=document.getElementById('deco');
+  if(count%4===0){let s='';for(let i=0;i<6;i++)s+=chars[Math.random()*chars.length|0];
+    deco.textContent='DECRYPTING :: '+s+' :: '+(cc>=0?'BULLISH_'+Math.abs(cc).toFixed(2)+'%':'BEARISH_'+Math.abs(cc).toFixed(2)+'%')+' :: '+price.toFixed(2)}
+  updCrack()}
+
+// FIREWALL
+function initFw(){const nodes=[['NODE_A · 纳斯达克','已入侵'],['NODE_B · 纽交所','已入侵'],['NODE_C · 上交所','已入侵'],['NODE_D · 港交所','已入侵'],['NODE_E · 币安链','入侵中'],['NODE_F · 加密网关','已入侵'],['NODE_G · 暗网镜像','探测中'],['NODE_H · 交易所API','已入侵']];
+  let h='';
+  nodes.forEach(n=>{
+    const off=n[1]==='入侵中'||n[1]==='探测中';
+    h+='<div class="fw-item"><span class="ic '+(n[1]==='入侵中'?'warn':off?'off':'')+'"></span>'+n[0]+'<span class="pct" style="color:'+(off?'#ffd60a':'var(--green)')+'">'+n[1]+'</span></div>'});
+  document.getElementById('fwBody').innerHTML=h}
+
+// CRACK WAVE
+let crackInst=null,crackArr=[];
+function initCrack(){crackInst=echarts.init(document.getElementById('crackChart'),null,{devicePixelRatio:devicePixelRatio||1});
+  crackInst.setOption({backgroundColor:'transparent',animation:false,grid:{left:6,right:6,top:10,bottom:6},
+    xAxis:{type:'category',data:Array(80).fill(''),show:false},
+    yAxis:{show:false},
+    series:[{type:'line',data:Array(80).fill(0),symbol:'none',lineStyle:{color:'#00ff41',width:2},
+      areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(0,255,65,.2)'},{offset:1,color:'transparent'}])}}]})}
+function updCrack(){crackArr.push((Math.random()-.5)*60+Math.sin(count*.1)*20);
+  if(crackArr.length>80)crackArr.shift();
+  if(crackInst)crackInst.setOption({series:[{data:crackArr}]})}
+
+// TERMINAL 黑客命令
+const cmds=['>_ scan --target=SH.GOLD','>_ decrypt --key=KELLY','>_ inject --module=MACD','>_ bypass --firewall=RSI','>_ exploit --vector=动量突破','>_ root --sector=AI算力','>_ dump --signal=LONG','>_ trace --source=北向资金'];
+function addLog(){const n=new Date();const ts=('0'+n.getHours()).slice(-2)+':'+('0'+n.getMinutes()).slice(-2)+':'+('0'+n.getSeconds()).slice(-2);
+  const d=document.createElement('div');
+  const isCmd=Math.random()>.5;
+  d.innerHTML='<span style="color:var(--green3)">'+ts+'</span> '+((isCmd)?'<span style="color:var(--white)">'+cmds[Math.random()*cmds.length|0]+'</span>':'<span style="color:var(--green2)">[ok] 多空矩阵校验通过 · 胜率 '+(50+Math.random()*40).toFixed(1)+'%</span>');
+  const t=document.getElementById('termOut');t.appendChild(d);
+  const ls=t.querySelectorAll('div');if(ls.length>36)ls[0].remove();
+  ls.forEach((l,i)=>{const p=ls.length-i;p>22?l.style.opacity=.1:p>12?l.style.opacity=.3:p>6?l.style.opacity=.6:l.style.opacity=1});
+  t.scrollTop=t.scrollHeight}
+
+// EVENT
+async function runEvent(){
+  const txt=document.getElementById('evtInput').value.trim();const out=document.getElementById('eventOut');
+  if(!txt){alert('请输入事件情报');return}
+  out.innerHTML='<div style="color:var(--green);padding:12px;letter-spacing:2px;font-size:11px">>_ 破解情报中 ...</div>';
+  try{
+    const r=await fetch('https://api.deepseek.com/v1/chat/completions',{method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+      body:JSON.stringify({model:'deepseek-chat',messages:[{role:'user',content:'你是量化分析师。分析事件对A股板块影响，返回纯JSON：{"summary":"一句话","sectors":[{"name":"板块","direction":"利好/利空/中性","impact":1-10,"confidence":1-10,"reason":"20字内"}]}，至少6个板块。事件：'+txt}],temperature:.3,max_tokens:2048})});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const j=await r.json();const cs=j.choices[0].message.content.replace(/```json\s*/gi,'').replace(/```\s*/g,'').trim();
+    const res=JSON.parse(cs);
+    let h='<div style="color:var(--white);font-size:11px;padding:6px 4px">>_ 解码完成 :: '+res.summary+'</div>';
+    res.sectors.forEach(s=>{
+      const dc=s.direction.includes('利好')?'var(--green)':s.direction.includes('利空')?'#ff6b6b':'#ffd60a';
+      h+='<div class="hack-card"><div class="l1"><span>'+s.name+'</span><span style="color:'+dc+'">'+s.direction+'</span></div>'+
+         '<div class="l2">'+s.reason+' // CONF '+s.confidence+'/10</div>'+
+         '<div class="prog"><i style="width:'+(s.impact*10)+'%"></i></div></div>'});
+    out.innerHTML=h;
+  }catch(e){out.innerHTML='<div style="color:#ff6b6b;padding:12px;font-size:11px">>_ 破解失败：'+e.message+'</div>'}
+}
+
+function initAll(){setTimeout(()=>dispatchEvent(new Event('resize')),200);
+  initTick();initFw();initCrack();
+  setInterval(addTick,70);setInterval(addLog,120)}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='evtInput')runEvent()});
+addEventListener('resize',()=>{tInst&&tInst.resize();crackInst&&crackInst.resize()});
+</script>
+</body>
+</html>

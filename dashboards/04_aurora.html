@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>极光流体 | AURORA FLOW QUANT</title>
+<script src="../assets/echarts.min.js"></script>
+<link href="../assets/fonts/fc0e81a0/fonts.css" rel="stylesheet">
+<style>
+:root{
+  --bg:#05060f;--ink:#eef1ff;--muted:#8b93c7;--violet:#7c5cff;--pink:#ff5ecb;--cyan:#37e6ff;--green:#4ade80;--amber:#ffd166;--red:#ff6b8b;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:'Quicksand','Microsoft YaHei',sans-serif;overflow:hidden;height:100vh;width:100vw}
+canvas#aurora{position:fixed;inset:0;z-index:0;pointer-events:none}
+#loadingScreen{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .8s}
+#loadingScreen.hidden{opacity:0;visibility:hidden;pointer-events:none}
+.blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:.5;animation:drift 12s ease-in-out infinite}
+.blob.b1{width:420px;height:420px;background:radial-gradient(circle,#7c5cff,transparent 70%);top:-120px;left:-80px}
+.blob.b2{width:380px;height:380px;background:radial-gradient(circle,#ff5ecb,transparent 70%);bottom:-120px;right:-60px;animation-delay:-4s}
+.blob.b3{width:300px;height:300px;background:radial-gradient(circle,#37e6ff,transparent 70%);top:40%;right:18%;animation-delay:-8s}
+@keyframes drift{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(40px,-30px) scale(1.12)}}
+.load-title{font-size:26px;font-weight:700;letter-spacing:12px;
+  background:linear-gradient(120deg,var(--violet),var(--pink),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:flow 4s linear infinite}
+@keyframes flow{to{filter:hue-rotate(360deg)}}
+.load-bar{width:340px;height:5px;margin-top:24px;border-radius:10px;background:rgba(255,255,255,.08);overflow:hidden}
+.load-fill{height:100%;border-radius:10px;background:linear-gradient(90deg,var(--violet),var(--pink),var(--cyan));background-size:200% 100%;animation:flow2 2s linear infinite;transition:width .07s}
+@keyframes flow2{to{background-position:200% 0}}
+.load-status{margin-top:12px;font-size:11px;color:var(--muted);letter-spacing:3px}
+#main{position:relative;z-index:5;display:none;height:100vh;width:100vw;padding:14px;gap:14px;
+  grid-template-columns:1.6fr 1fr 330px;grid-template-rows:auto 1fr}
+.glass{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:20px;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  box-shadow:0 8px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.15);position:relative;overflow:hidden;transition:transform .3s,border-color .3s}
+.glass:hover{border-color:rgba(255,255,255,.3);transform:translateY(-2px)}
+.glass::after{content:'';position:absolute;top:0;left:8%;right:8%;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent)}
+.ph{height:42px;display:flex;align-items:center;gap:10px;padding:0 18px;font-size:12px;font-weight:700;letter-spacing:2px;color:var(--muted)}
+.ph .tag{width:26px;height:26px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:13px;
+  background:linear-gradient(135deg,rgba(124,92,255,.3),rgba(55,230,255,.3));color:#fff}
+#tickPanel{grid-column:1;grid-row:1/3}
+#tickWrap{position:relative;height:calc(100% - 42px)}
+#tickChart{width:100%;height:100%}
+.price-glass{position:absolute;top:14px;right:20px;z-index:3;text-align:right;padding:10px 18px;border-radius:16px;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);backdrop-filter:blur(12px)}
+.price-glass .p1{font-size:30px;font-weight:700;line-height:1.1}
+.price-glass .p2{font-size:13px;font-weight:600}
+#signalPanel{grid-column:2;grid-row:1}
+.sig-item{display:flex;align-items:center;justify-content:space-between;padding:9px 16px;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px;color:var(--muted)}
+.sig-item .sv{font-weight:700;font-size:17px;color:#fff;transition:transform .15s}
+.sig-item .sv.pop{transform:scale(1.15)}
+.sig-item .sv.big{font-size:22px}
+.pill{padding:3px 12px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:1px}
+.pill.buy{background:rgba(74,222,128,.15);color:var(--green);border:1px solid rgba(74,222,128,.3)}
+.pill.sell{background:rgba(255,107,139,.15);color:var(--red);border:1px solid rgba(255,107,139,.3)}
+.pill.warn{background:rgba(255,209,102,.12);color:var(--amber);border:1px solid rgba(255,209,102,.3)}
+.sig-div{height:1px;margin:4px 16px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.15),transparent)}
+.sig-div span{display:block;text-align:center;transform:translateY(-8px);font-size:9px;color:var(--muted);letter-spacing:2px}
+#flowPanel{grid-column:2;grid-row:2}
+#flowChart{width:100%;height:calc(100% - 42px)}
+#rightCol{grid-column:3;grid-row:1/3;display:flex;flex-direction:column;gap:14px}
+#eventPanel{flex:1.1;display:flex;flex-direction:column}
+.event-in{display:flex;gap:8px;padding:10px 14px}
+.event-in input{flex:1;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);border-radius:30px;color:var(--ink);font-size:12px;padding:9px 16px;outline:none;font-family:inherit;transition:all .3s}
+.event-in input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(55,230,255,.12)}
+.event-in input::placeholder{color:var(--muted)}
+.event-in button{border:none;border-radius:30px;padding:9px 18px;font-weight:700;font-size:12px;cursor:pointer;color:#fff;font-family:inherit;
+  background:linear-gradient(120deg,var(--violet),var(--pink));transition:all .3s}
+.event-in button:hover{box-shadow:0 4px 20px rgba(255,94,203,.4);transform:translateY(-1px)}
+.event-in button:disabled{opacity:.4}
+#eventOut{flex:1;overflow-y:auto;padding:6px 12px}
+.card-mini{border-radius:14px;padding:9px 12px;margin-bottom:7px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);transition:all .3s}
+.card-mini:hover{background:rgba(255,255,255,.1)}
+.card-mini .r1{display:flex;justify-content:space-between;font-size:12px;font-weight:700}
+.card-mini .r2{font-size:10px;color:var(--muted);margin-top:2px}
+.smooth-bar{height:5px;border-radius:4px;background:rgba(255,255,255,.08);margin-top:6px;overflow:hidden}
+.smooth-bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--violet),var(--pink),var(--cyan));transition:width .6s cubic-bezier(.4,0,.2,1)}
+#termPanel{flex:1;display:flex;flex-direction:column}
+#termOut{flex:1;overflow:hidden;padding:8px 16px;font-size:11px;line-height:2;color:var(--muted)}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:4px}::-webkit-scrollbar-track{background:transparent}
+@media(max-width:1100px){#main{grid-template-columns:1fr;overflow-y:auto}#tickPanel{height:60vh}#signalPanel,#flowPanel{height:auto}#rightCol{height:80vh}}
+</style>
+<script src="../assets/gate.js"></script>
+</head>
+<body>
+<canvas id="aurora"></canvas>
+
+<div id="loadingScreen">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <div class="load-title">AURORA FLOW</div>
+  <div class="load-bar"><div class="load-fill" id="loadFill"></div></div>
+  <div class="load-status" id="loadStatus">极光引擎启动中...</div>
+</div>
+
+<div id="main">
+  <div class="glass" id="tickPanel">
+    <div class="ph"><span class="tag">⟁</span>极光行情 · LIVE TICK <span style="margin-left:auto;color:var(--pink);font-size:10px">● LIVE</span></div>
+    <div id="tickWrap">
+      <div id="tickChart"></div>
+      <div class="price-glass"><div class="p1" id="p1">146.80</div><div class="p2" id="p2" style="color:var(--green)">+0.00%</div></div>
+    </div>
+  </div>
+  <div class="glass" id="signalPanel">
+    <div class="ph"><span class="tag">✦</span>信号引擎 · SIGNAL</div>
+    <div id="sigBody"></div>
+  </div>
+  <div class="glass" id="flowPanel">
+    <div class="ph"><span class="tag">≈</span>资金流 · CAPITAL FLOW</div>
+    <div id="flowChart"></div>
+  </div>
+  <div id="rightCol">
+    <div class="glass" id="eventPanel">
+      <div class="ph"><span class="tag">✎</span>热点推演 · EVENTS</div>
+      <div class="event-in"><input id="evtInput" placeholder="输入热点事件..."><button onclick="runEvent()">推演</button></div>
+      <div id="eventOut"></div>
+    </div>
+    <div class="glass" id="termPanel">
+      <div class="ph"><span class="tag">⌁</span>流动日志 <span style="margin-left:auto;color:var(--pink);font-size:10px">● LIVE</span></div>
+      <div id="termOut"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// 极光流体背景
+const c=document.getElementById('aurora'),cx=c.getContext('2d');
+let W,H;function rs(){W=c.width=innerWidth;H=c.height=innerHeight}
+addEventListener('resize',rs);rs();
+const WAVES=[{y:.18,a:90,s:.0016,c1:'124,92,255',c2:'55,230,255'},{y:.5,a:130,s:.0011,c1:'255,94,203',c2:'124,92,255'},{y:.82,a:70,s:.0021,c1:'55,230,255',c2:'74,222,128'}];
+let t=0;
+function drawAurora(){t+=.016;cx.clearRect(0,0,W,H);
+  // 深空渐变
+  const bg=cx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#04050d');bg.addColorStop(1,'#0a0b1f');cx.fillStyle=bg;cx.fillRect(0,0,W,H);
+  WAVES.forEach(w=>{
+    cx.beginPath();
+    for(let x=0;x<=W;x+=3){
+      const y=w.y*H+Math.sin(x*.008+t*w.s*30)*w.a*.5+Math.sin(x*.003-t*w.s*20)*w.a*.5;
+      if(x===0)cx.moveTo(x,y);else cx.lineTo(x,y)}
+    cx.lineTo(W,H);cx.lineTo(0,H);cx.closePath();
+    const g=cx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'rgba('+w.c1+',.16)');g.addColorStop(1,'rgba('+w.c2+',.04)');
+    cx.fillStyle=g;cx.fill();
+    // 波峰高光线
+    cx.beginPath();
+    for(let x=0;x<=W;x+=3){const y=w.y*H+Math.sin(x*.008+t*w.s*30)*w.a*.5+Math.sin(x*.003-t*w.s*20)*w.a*.5;
+      if(x===0)cx.moveTo(x,y);else cx.lineTo(x,y)}
+    cx.strokeStyle='rgba('+w.c1+',.25)';cx.lineWidth=1.5;cx.stroke();
+    // 光点
+    const px=Math.sin(t*.4)*W*.3+W*.5,py=w.y*H+Math.sin(t)*30;
+    const gg=cx.createRadialGradient(px,py,0,px,py,60);
+    gg.addColorStop(0,'rgba(255,255,255,.25)');gg.addColorStop(1,'transparent');
+    cx.fillStyle=gg;cx.beginPath();cx.arc(px,py,60,0,7);cx.fill()});
+  requestAnimationFrame(drawAurora)}
+drawAurora();
+
+// LOADING
+(function(){const f=document.getElementById('loadFill'),s=document.getElementById('loadStatus');let p=0;
+const msgs=['极光引擎启动中...','凝聚星辉数据流...','编织光之曲线...','AURORA 就绪'];
+function st(){if(p<100){p+=2.5+Math.random()*8;if(p>100)p=100;f.style.width=p+'%';s.textContent=msgs[Math.min(Math.floor(p/25),3)];setTimeout(st,45+Math.random()*30)}else{s.textContent='READY';setTimeout(()=>{document.getElementById('loadingScreen').classList.add('hidden');document.getElementById('main').style.display='grid';initAll()},300)}}st()})();
+
+// TICK
+let price=146.8,base=146.8,count=0,rets=[];
+const R=400;let tData=[],tInst=null;
+function initTick(){tInst=echarts.init(document.getElementById('tickChart'),null,{devicePixelRatio:devicePixelRatio||1});
+  tData=Array(R).fill(price);
+  tInst.setOption({backgroundColor:'transparent',animation:false,grid:{left:8,right:8,top:12,bottom:8},
+    xAxis:{type:'category',data:Array(R).fill(''),show:false},
+    yAxis:{show:false,min:'dataMin',max:'dataMax'},
+    series:[{type:'line',data:tData,symbol:'none',smooth:true,
+      lineStyle:{color:'#7c5cff',width:3,shadowBlur:20,shadowColor:'rgba(124,92,255,.8)'},
+      areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(124,92,255,.35)'},{offset:.6,color:'rgba(55,230,255,.08)'},{offset:1,color:'transparent'}])},
+      markPoint:{data:[{coord:[R-1,price],symbol:'circle',symbolSize:12,itemStyle:{color:'#fff',borderColor:'#ff5ecb',borderWidth:3,shadowBlur:16,shadowColor:'#ff5ecb'}}],animation:false}}]})}
+function addTick(){count++;
+  let v=.003+Math.abs(Math.sin(count*.04))*.012,r=(Math.random()-.48)*v+Math.sin(count*.06)*.004+Math.sin(count*.15)*.0025;
+  if(Math.random()<.015)r*=(Math.random()>.5?3.5:-3.5);
+  price*=(1+r);price=Math.max(80,Math.min(350,price));
+  tData.push(+price.toFixed(2));tData.shift();
+  rets.push(r*100);if(rets.length>100)rets.shift();
+  const cc=((price-base)/base*100);
+  document.getElementById('p1').textContent=price.toFixed(2);
+  const e=document.getElementById('p2');e.textContent=(cc>=0?'+':'')+cc.toFixed(2)+'%';e.style.color=cc>=0?'var(--green)':'var(--red)';
+  const d=tData.slice();
+  tInst.setOption({series:[{data:d,markPoint:{data:[{coord:[d.length-1,+price.toFixed(2)]}]}}],yAxis:{min:Math.min.apply(null,d)*.996,max:Math.max.apply(null,d)*1.004}});
+  updFlow()}
+
+// SIGNAL
+function initSig(){let h='';
+  h+='<div class="sig-item"><span>波动率</span><span class="sv big" id="sVol" style="color:var(--cyan)">50</span><span class="pill warn" id="sVolT">正常</span></div>';
+  h+='<div class="sig-item"><span>综合评分</span><span class="sv big" id="sScore" style="color:var(--pink)">65</span><span class="pill buy" id="sScoreT">看多</span></div>';
+  h+='<div class="sig-div"><span>推 导</span></div>';
+  h+='<div class="sig-item"><span>胜率</span><span class="sv" id="sWr" style="color:var(--green)">55%</span></div>';
+  h+='<div class="sig-item"><span>赔率</span><span class="sv" id="sOd" style="color:var(--amber)">1:2.0</span></div>';
+  h+='<div class="sig-item"><span>风险</span><span class="sv" id="sRk" style="color:var(--amber)">MED</span></div>';
+  h+='<div class="sig-div"><span>执 行</span></div>';
+  h+='<div class="sig-item"><span>建议仓位</span><span class="sv big" id="sPos" style="color:var(--green)">10%</span><span class="pill buy" id="sSig">▲ LONG</span></div>';
+  h+='<div class="sig-item" style="border:none"><span>期望值 EV</span><span class="sv" id="sEv" style="color:var(--green)">+2.5%</span></div>';
+  document.getElementById('sigBody').innerHTML=h}
+function updSig(){
+  const aa=rets.reduce((a,b)=>a+Math.abs(b),0)/(rets.length||1);
+  const vol=Math.min(100,Math.max(10,30+aa*8+Math.abs(Math.sin(count*.04))*15));
+  const tr=rets.length>20?rets.slice(-20).reduce((a,b)=>a+b,0)*3:0;
+  const score=Math.min(100,Math.max(5,Math.round(vol*.35+50+tr*2+Math.sin(count*.04)*8+Math.sin(count*.07)*5)));
+  const wr=Math.min(95,Math.max(10,40+(score-50)*.56));
+  const odd=Math.min(5,Math.max(1.3,1+score/100*4));
+  const risk=score>=70?'LOW':score>=45?'MED':'HIGH';
+  const p=wr/100,q=1-p,b=odd,kelly=Math.min(30,Math.max(1,Math.max(0,(p*b-q)/b)*100));
+  let pos=+(kelly*.5).toFixed(1);if(risk==='HIGH')pos=Math.min(pos,8);if(risk==='MED')pos=Math.min(pos,18);
+  const ev=+(wr/100*odd-(1-wr/100))*100/odd;
+  roll('sVol',Math.round(vol),'var(--cyan)');
+  const vt=document.getElementById('sVolT');vt.textContent=vol>=70?'高波动':vol>=40?'正常':'低波';vt.className='pill '+(vol>=70?'sell':vol>=40?'warn':'buy');
+  roll('sScore',Math.round(score),score>=70?'var(--pink)':score>=45?'var(--amber)':'var(--red)');
+  const st=document.getElementById('sScoreT');
+  if(score>=75){st.textContent='强多';st.className='pill buy'}else if(score>=60){st.textContent='看多';st.className='pill buy'}else if(score>=45){st.textContent='中性';st.className='pill warn'}else if(score>=30){st.textContent='偏空';st.className='pill sell'}else{st.textContent='强空';st.className='pill sell'}
+  roll('sWr',Math.round(wr),wr>=60?'var(--green)':'var(--red)');
+  document.getElementById('sOd').textContent='1:'+odd.toFixed(1);
+  const re=document.getElementById('sRk');re.textContent=risk;re.style.color=risk==='LOW'?'var(--green)':risk==='MED'?'var(--amber)':'var(--red)';
+  roll('sPos',pos,pos>=15?'var(--green)':pos>=8?'var(--amber)':'var(--red)');
+  const ss=document.getElementById('sSig');
+  if(score>=65){ss.textContent='▲ LONG';ss.className='pill buy'}else if(score<=35){ss.textContent='▼ SHORT';ss.className='pill sell'}else{ss.textContent='◆ WAIT';ss.className='pill warn'}
+  roll('sEv',+ev.toFixed(2),ev>=3?'var(--green)':ev>=1?'var(--amber)':'var(--red)')}
+function roll(id,val,cl){const el=document.getElementById(id);if(!el)return;
+  const st=parseFloat(el.textContent)||val;let s=0,N=8;
+  (function f(){if(s>=N){el.textContent=val+(val>0&&id==='sEv'?'+':'')+(id==='sWr'||id==='sPos'?'%':'');el.style.color=cl;el.classList.add('pop');setTimeout(()=>el.classList.remove('pop'),150);return}
+    s++;const r=st+(val-st)*(s/N);el.textContent=Math.round(r)+(id==='sWr'||id==='sPos'?'%':'');el.style.color='var(--muted)';setTimeout(f,14)})()}
+
+// CAPITAL FLOW
+let flowInst=null;
+function initFlow(){flowInst=echarts.init(document.getElementById('flowChart'),null,{devicePixelRatio:devicePixelRatio||1});
+  flowInst.setOption({backgroundColor:'transparent',animation:false,grid:{left:10,right:10,top:16,bottom:8},
+    xAxis:{type:'category',data:Array(50).fill(''),show:false},
+    yAxis:{show:false},
+    series:[
+      {type:'bar',data:Array(50).fill(0),barWidth:'60%',itemStyle:{borderRadius:[4,4,0,0]}},
+      {type:'line',data:Array(50).fill(0),symbol:'none',smooth:true,lineStyle:{color:'#ff5ecb',width:2}}
+    ]})}
+const flowArr=[];
+function updFlow(){const val=(Math.random()-.45)*100;
+  flowArr.push(val);if(flowArr.length>50)flowArr.shift();
+  if(!flowInst)return;
+  flowInst.setOption({series:[
+    {data:flowArr,itemStyle:{color:p=>p.value>=0?'rgba(74,222,128,.6)':'rgba(255,107,139,.6)'}},
+    {data:flowArr.slice()}
+  ]})}
+
+// TERMINAL
+function addLog(){const n=new Date();const ts=('0'+n.getHours()).slice(-2)+':'+('0'+n.getMinutes()).slice(-2)+':'+('0'+n.getSeconds()).slice(-2);
+  const words=['资金如潮水般涌入','极光信号浮现 · 多头共振','风控结界触发 · 轻仓观望','资金流异动 · 主力吸筹','能量守恒 · 多空均衡','低吸高抛 · 顺流而动'];
+  const d=document.createElement('div');
+  d.innerHTML='<span style="color:var(--muted)">'+ts+'</span> · <span style="color:var(--pink)">✦</span> '+words[Math.random()*words.length|0];
+  const t=document.getElementById('termOut');t.appendChild(d);
+  const ls=t.querySelectorAll('div');if(ls.length>30)ls[0].remove();
+  ls.forEach((l,i)=>{const p=ls.length-i;p>20?l.style.opacity=.1:p>10?l.style.opacity=.35:p>5?l.style.opacity=.65:l.style.opacity=1});
+  t.scrollTop=t.scrollHeight}
+
+// EVENT
+async function runEvent(){
+  const txt=document.getElementById('evtInput').value.trim();const out=document.getElementById('eventOut');
+  if(!txt){alert('请输入热点事件');return}
+  const key=window.getDSKey?window.getDSKey():'';
+  if(!key){if(window.openKeyGate)window.openKeyGate();return}
+  out.innerHTML='<div style="color:var(--pink);padding:14px;font-size:12px;letter-spacing:2px">⏳ 光流推演中...</div>';
+  try{
+    const r=await fetch('https://api.deepseek.com/v1/chat/completions',{method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+      body:JSON.stringify({model:'deepseek-chat',messages:[{role:'user',content:'你是量化分析师。分析事件对A股板块影响，返回纯JSON：{"summary":"一句话","sectors":[{"name":"板块","direction":"利好/利空/中性","impact":1-10,"confidence":1-10,"reason":"20字内"}]}，至少6个板块。事件：'+txt}],temperature:.3,max_tokens:2048})});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const j=await r.json();const cs=j.choices[0].message.content.replace(/```json\s*/gi,'').replace(/```\s*/g,'').trim();
+    const res=JSON.parse(cs);
+    let h='<div style="color:var(--cyan);font-size:12px;font-weight:700;padding:6px 4px">✦ '+res.summary+'</div>';
+    res.sectors.forEach(s=>{
+      const dc=s.direction.includes('利好')?'var(--green)':s.direction.includes('利空')?'var(--red)':'var(--amber)';
+      h+='<div class="card-mini"><div class="r1"><span>'+s.name+'</span><span style="color:'+dc+'">'+s.direction+'</span></div>'+
+         '<div class="r2">'+s.reason+' · 置信度 '+s.confidence+'/10</div>'+
+         '<div class="smooth-bar"><i style="width:'+(s.impact*10)+'%"></i></div></div>'});
+    out.innerHTML=h;
+  }catch(e){out.innerHTML='<div style="color:var(--red);padding:14px;font-size:12px">✕ 推演失败：'+e.message+'</div>'}
+}
+
+function initAll(){setTimeout(()=>dispatchEvent(new Event('resize')),200);
+  initTick();initSig();initFlow();
+  setInterval(addTick,70);setInterval(updSig,130);setInterval(addLog,150)}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='evtInput')runEvent()});
+addEventListener('resize',()=>{tInst&&tInst.resize();flowInst&&flowInst.resize()});
+</script>
+</body>
+</html>

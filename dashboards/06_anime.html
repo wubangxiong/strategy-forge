@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>二次元热血 | ANIME STOCK BATTLE</title>
+<script src="../assets/echarts.min.js"></script>
+<link href="../assets/fonts/d14c9c82/fonts.css" rel="stylesheet">
+<style>
+:root{
+  --bg:#1a1a2e;--sky:#16213e;--pink:#ff4fa3;--yellow:#ffd93d;--cyan:#4ef0ff;--green:#7dff8a;--red:#ff4d6d;--purple:#a66bff;
+  --panel:#232350;--ink:#fff;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:'ZCOOL KuaiLe','Microsoft YaHei',sans-serif;overflow:hidden;height:100vh;width:100vw}
+/* 漫画网点 + 星光背景 */
+body::before{content:'';position:fixed;inset:0;z-index:0;opacity:.5;pointer-events:none;
+  background:radial-gradient(circle,rgba(255,255,255,.15) 1px,transparent 1.5px);background-size:26px 26px}
+.spark{position:fixed;z-index:0;pointer-events:none;border-radius:50%;background:#fff;
+  box-shadow:0 0 12px 2px rgba(255,255,255,.6);animation:twinkle 2s ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:.2;transform:scale(.7)}50%{opacity:1;transform:scale(1.2)}}
+#loadingScreen{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .5s}
+#loadingScreen.hidden{opacity:0;visibility:hidden;pointer-events:none}
+.load-mascot{font-size:80px;animation:bounce 1s ease-in-out infinite;filter:drop-shadow(0 8px 16px rgba(0,0,0,.4))}
+@keyframes bounce{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-22px) rotate(4deg)}}
+.load-title{font-size:34px;letter-spacing:6px;margin-top:8px;text-shadow:2px 2px 0 var(--pink),-2px -2px 0 var(--cyan)}
+.load-sub{font-size:14px;color:var(--pink);margin-top:4px;animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+#main{position:relative;z-index:5;display:none;height:100vh;width:100vw;padding:10px;gap:10px;
+  grid-template-columns:1.6fr 1fr 330px;grid-template-rows:auto 1fr}
+.panel{background:var(--panel);border-radius:18px;position:relative;overflow:hidden;border:3px solid rgba(255,255,255,.15);
+  box-shadow:0 6px 0 rgba(0,0,0,.35),0 0 30px rgba(255,79,163,.08)}
+.panel::before{content:'';position:absolute;top:0;left:0;width:100%;height:6px;
+  background:linear-gradient(90deg,var(--pink),var(--yellow),var(--cyan));opacity:.9}
+.ph{height:38px;display:flex;align-items:center;gap:8px;padding:0 14px;font-size:15px;letter-spacing:2px;border-bottom:2px dashed rgba(255,255,255,.15)}
+.ph .mini{font-size:22px;animation:wiggle 2s ease-in-out infinite}
+@keyframes wiggle{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(10deg)}}
+#tickPanel{grid-column:1;grid-row:1/3}
+#tickWrap{position:relative;height:calc(100% - 38px)}
+#tickChart{width:100%;height:100%}
+.big-num{position:absolute;top:14px;right:20px;z-index:3;text-align:right}
+.big-num .bn{font-size:38px;font-weight:900;text-shadow:2px 2px 0 var(--pink),-2px -2px 0 var(--cyan)}
+.big-num .bc{font-size:16px;font-weight:700}
+/* 弹幕 */
+.dm-layer{position:absolute;left:0;width:100%;z-index:4;pointer-events:none;overflow:hidden}
+.dm-item{position:absolute;white-space:nowrap;font-size:15px;padding:3px 14px;border-radius:20px;background:rgba(0,0,0,.35);
+  border:2px solid rgba(255,255,255,.25);animation:fly linear forwards;text-shadow:1px 1px 0 rgba(0,0,0,.6)}
+@keyframes fly{from{transform:translateX(110vw)}to{transform:translateX(-120%)}}
+.dm-item .heart{color:var(--pink)}
+#signalPanel{grid-column:2;grid-row:1}
+.sig-row{display:flex;align-items:center;gap:10px;padding:7px 14px;border-bottom:2px dashed rgba(255,255,255,.12);font-size:14px}
+.sig-row .lbl{color:var(--cyan);letter-spacing:1px;min-width:56px}
+.sig-row .val{font-size:19px;font-weight:900;min-width:44px;text-align:right;transition:transform .15s;text-shadow:1px 1px 0 rgba(0,0,0,.4)}
+.sig-row .val.big{font-size:26px}
+.sig-row .val.pop{transform:scale(1.25)}
+.ani-chip{display:inline-block;padding:2px 12px;border-radius:20px;font-size:11px;font-weight:900;border:2px solid;animation:wiggle 3s ease-in-out infinite}
+.chip-ok{background:var(--green);color:#003311;border-color:#fff}
+.chip-ng{background:var(--red);color:#33000a;border-color:#fff}
+.chip-wt{background:var(--yellow);color:#332800;border-color:#fff}
+#comboPanel{grid-column:2;grid-row:2;display:flex;align-items:center;justify-content:center;flex-direction:column}
+.combo-num{font-size:72px;font-weight:900;line-height:1;
+  background:linear-gradient(180deg,#fff,var(--yellow));-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 0 18px rgba(255,217,61,.7));animation:comboPop .4s ease-out}
+@keyframes comboPop{0%{transform:scale(1.6)}100%{transform:scale(1)}}
+.combo-label{font-size:16px;color:var(--pink);letter-spacing:4px;margin-top:4px}
+.gauge-bar{width:76%;height:20px;background:rgba(0,0,0,.4);border-radius:12px;margin-top:12px;border:2px solid #fff;overflow:hidden;position:relative}
+.gauge-fill{height:100%;border-radius:10px;background:linear-gradient(90deg,var(--red),var(--yellow),var(--green));transition:width .3s;box-shadow:0 0 14px var(--green)}
+#rightCol{grid-column:3;grid-row:1/3;display:flex;flex-direction:column;gap:10px}
+#eventPanel{flex:1.1;display:flex;flex-direction:column}
+.event-in{display:flex;gap:8px;padding:10px}
+.event-in input{flex:1;background:rgba(0,0,0,.3);border:2px solid rgba(255,255,255,.2);border-radius:14px;color:#fff;font-size:13px;padding:8px 14px;outline:none;font-family:inherit;transition:all .3s}
+.event-in input:focus{border-color:var(--cyan);box-shadow:0 0 14px rgba(78,240,255,.4)}
+.event-in button{background:linear-gradient(135deg,var(--pink),var(--purple));border:2px solid #fff;color:#fff;font-size:14px;padding:8px 16px;border-radius:14px;cursor:pointer;font-family:inherit;transition:all .2s}
+.event-in button:hover{transform:scale(1.08) rotate(-2deg);box-shadow:0 4px 20px rgba(255,79,163,.5)}
+.event-in button:disabled{opacity:.4}
+#eventOut{flex:1;overflow-y:auto;padding:8px}
+.battle-card{background:rgba(0,0,0,.3);border:2px solid rgba(255,255,255,.2);border-radius:14px;padding:8px 12px;margin-bottom:7px;transition:all .3s}
+.battle-card:hover{border-color:var(--yellow);transform:translateX(4px)}
+.battle-card .r1{display:flex;justify-content:space-between;font-size:14px;font-weight:900}
+.battle-card .r2{font-size:11px;color:var(--cyan);margin-top:2px}
+.battle-card .hp-bar{height:8px;background:rgba(0,0,0,.5);border-radius:5px;margin-top:5px;overflow:hidden;border:1px solid rgba(255,255,255,.2)}
+.battle-card .hp-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--cyan));border-radius:5px;transition:width .5s}
+#termPanel{flex:1;display:flex;flex-direction:column}
+#termOut{flex:1;overflow:hidden;padding:8px 14px;font-size:13px;line-height:2;color:var(--cyan)}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:var(--pink);border-radius:4px}::-webkit-scrollbar-track{background:transparent}
+@media(max-width:1100px){#main{grid-template-columns:1fr;overflow-y:auto}#tickPanel{height:62vh}#signalPanel,#comboPanel{height:auto}#rightCol{height:80vh}}
+</style>
+<script src="../assets/gate.js"></script>
+</head>
+<body>
+<div id="loadingScreen">
+  <div class="load-mascot">🐮💥🐻</div>
+  <div class="load-title">牛熊大作战</div>
+  <div class="load-sub">FIGHT! FIGHT! FIGHT!</div>
+</div>
+
+<div id="main">
+  <div class="panel" id="tickPanel">
+    <div class="ph"><span class="mini">🎌</span>牛牛 vs 熊熊 · 实时对决 <span style="margin-left:auto;color:var(--yellow);font-size:12px">LIVE!</span></div>
+    <div id="tickWrap">
+      <div id="tickChart"></div>
+      <div class="big-num"><div class="bn" id="bn">146.80</div><div class="bc" id="bc" style="color:var(--green)">+0.00% 牛牛领先!</div></div>
+      <div class="dm-layer" style="top:14%" id="dm1"></div>
+      <div class="dm-layer" style="top:38%" id="dm2"></div>
+      <div class="dm-layer" style="top:62%" id="dm3"></div>
+    </div>
+  </div>
+  <div class="panel" id="signalPanel">
+    <div class="ph"><span class="mini">⚡</span>元气信号 · POWER</div>
+    <div id="sigBody"></div>
+  </div>
+  <div class="panel" id="comboPanel">
+    <div class="ph"><span class="mini">🔥</span>连击能量 · COMBO</div>
+    <div class="combo-num" id="comboNum">0</div>
+    <div class="combo-label" id="comboLabel">连击! 冲鸭!</div>
+    <div class="gauge-bar"><div class="gauge-fill" id="gaugeFill"></div></div>
+  </div>
+  <div id="rightCol">
+    <div class="panel" id="eventPanel">
+      <div class="ph"><span class="mini">📣</span>热点应援 · EVENTS</div>
+      <div class="event-in"><input id="evtInput" placeholder="输入热点事件，为你应援..."><button onclick="runEvent()">应援!</button></div>
+      <div id="eventOut"></div>
+    </div>
+    <div class="panel" id="termPanel">
+      <div class="ph"><span class="mini">💬</span>粉丝应援墙 <span style="margin-left:auto;color:var(--yellow);font-size:12px">LIVE!</span></div>
+      <div id="termOut"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// 星光
+const bg=document.body;
+for(let i=0;i<14;i++){const s=document.createElement('div');s.className='spark';
+  s.style.cssText='width:'+(4+Math.random()*7)+'px;height:'+(4+Math.random()*7)+'px;left:'+(Math.random()*100)+'vw;top:'+(Math.random()*100)+'vh;animation-delay:'+Math.random()*2+'s';
+  bg.appendChild(s)}
+
+// LOADING
+(function(){const ls=document.getElementById('loadingScreen');let t=0;
+  const iv=setInterval(()=>{t+=Math.random()*14;if(t>=100){clearInterval(iv);ls.classList.add('hidden');document.getElementById('main').style.display='grid';initAll()}},80)})();
+
+// TICK
+let price=146.8,base=146.8,count=0;
+const R=400;let tData=[],tInst=null;
+function initTick(){tInst=echarts.init(document.getElementById('tickChart'),null,{devicePixelRatio:devicePixelRatio||1});
+  tData=Array(R).fill(price);
+  tInst.setOption({backgroundColor:'transparent',animation:false,grid:{left:8,right:8,top:14,bottom:8},
+    xAxis:{type:'category',data:Array(R).fill(''),show:false},
+    yAxis:{show:false,min:'dataMin',max:'dataMax'},
+    series:[{type:'line',data:tData,symbol:'none',smooth:true,
+      lineStyle:{color:'#ff4fa3',width:3,shadowBlur:16,shadowColor:'#ff4fa3'},
+      areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(255,79,163,.4)'},{offset:1,color:'transparent'}])},
+      markPoint:{data:[{coord:[R-1,price],symbol:'circle',symbolSize:16,itemStyle:{color:'#fff',borderColor:'#ffd93d',borderWidth:3,shadowBlur:16,shadowColor:'#ffd93d'}}],animation:false}}]})}
+function addTick(){count++;
+  let v=.003+Math.abs(Math.sin(count*.04))*.012,r=(Math.random()-.48)*v+Math.sin(count*.06)*.004;
+  if(Math.random()<.018)r*=(Math.random()>.5?3.5:-3.5);
+  price*=(1+r);price=Math.max(80,Math.min(350,price));
+  tData.push(+price.toFixed(2));tData.shift();
+  const cc=((price-base)/base*100);
+  document.getElementById('bn').textContent=price.toFixed(2);
+  const e=document.getElementById('bc');
+  e.textContent=(cc>=0?'+':'')+cc.toFixed(2)+'% '+(cc>=0?'牛牛领先!':'熊熊占优!');
+  e.style.color=cc>=0?'var(--green)':'var(--red)';
+  const d=tData.slice();
+  tInst.setOption({series:[{data:d,markPoint:{data:[{coord:[d.length-1,+price.toFixed(2)]}]}}],yAxis:{min:Math.min.apply(null,d)*.996,max:Math.max.apply(null,d)*1.004}});
+  updateCombo(cc)}
+
+// DANMAKU 应援弹幕
+const cheers=['牛牛冲鸭! 🐮💨','涨停!涨停! 📈','熊熊退散! 🐻💨','梭哈! 梭哈! 💰','主力来了! 🚀','冲上月球! 🌙','满仓干! 🔥','all in 牛牛! 🐮','连板预警! ⚡','铁粉报到! 📣','牛市旗手! 🚩','冲鸭冲鸭! 🎯'];
+let dmCount=0;
+function addDm(){
+  const layers=[document.getElementById('dm1'),document.getElementById('dm2'),document.getElementById('dm3')];
+  const layer=layers[Math.random()*3|0];
+  const item=document.createElement('div');
+  item.className='dm-item';
+  item.innerHTML='<span class="heart">❤</span> '+cheers[Math.random()*cheers.length|0];
+  const dur=6+Math.random()*5;
+  item.style.animationDuration=dur+'s';
+  item.style.top=(Math.random()*80)+'%';
+  item.style.animationDelay=(Math.random()*-3)+'s';
+  layer.appendChild(item);
+  setTimeout(()=>item.remove(),(dur+3)*1000)}
+
+// SIGNAL
+let combo=0;
+function initSig(){let h='';
+  h+='<div class="sig-row"><span class="lbl">波动</span><span class="val" id="sVol" style="color:var(--cyan)">50</span><span class="ani-chip chip-wt" id="sVolT">普通</span></div>';
+  h+='<div class="sig-row"><span class="lbl">评分</span><span class="val big" id="sScore" style="color:var(--yellow)">65</span><span class="ani-chip chip-ok" id="sScoreT">看多!</span></div>';
+  h+='<div class="sig-row"><span class="lbl">胜率</span><span class="val" id="sWr" style="color:var(--green)">55%</span></div>';
+  h+='<div class="sig-row"><span class="lbl">赔率</span><span class="val" id="sOd" style="color:var(--pink)">1:2.0</span></div>';
+  h+='<div class="sig-row"><span class="lbl">风险</span><span class="val" id="sRk" style="color:var(--yellow)">MED</span></div>';
+  h+='<div class="sig-row"><span class="lbl">仓位</span><span class="val big" id="sPos" style="color:var(--green)">10%</span><span class="ani-chip chip-ok" id="sSig">▲ 冲! LONG</span></div>';
+  h+='<div class="sig-row" style="border:none"><span class="lbl">EV</span><span class="val" id="sEv" style="color:var(--green)">+2.5%</span></div>';
+  document.getElementById('sigBody').innerHTML=h}
+function updSig(){
+  const aa=0;let vol=50;
+  const tr=0;const score=Math.min(100,Math.max(5,Math.round(55+Math.sin(count*.04)*18+Math.sin(count*.07)*10)));
+  const wr=Math.min(95,Math.max(10,40+(score-50)*.56));
+  const odd=Math.min(5,Math.max(1.3,1+score/100*4));
+  const risk=score>=70?'LOW':score>=45?'MED':'HIGH';
+  const p=wr/100,q=1-p,b=odd,kelly=Math.min(30,Math.max(1,Math.max(0,(p*b-q)/b)*100));
+  let pos=+(kelly*.5).toFixed(1);if(risk==='HIGH')pos=Math.min(pos,8);if(risk==='MED')pos=Math.min(pos,18);
+  const ev=+(wr/100*odd-(1-wr/100))*100/odd;
+  roll('sVol',Math.round(vol),'var(--cyan)');
+  roll('sScore',Math.round(score),score>=70?'var(--yellow)':'var(--pink)');
+  const st=document.getElementById('sScoreT');
+  if(score>=65){st.textContent='看多!';st.className='ani-chip chip-ok'}else if(score<=35){st.textContent='看空!';st.className='ani-chip chip-ng'}else{st.textContent='观望~';st.className='ani-chip chip-wt'}
+  roll('sWr',Math.round(wr),'var(--green)');
+  document.getElementById('sOd').textContent='1:'+odd.toFixed(1);
+  const re=document.getElementById('sRk');re.textContent=risk;re.style.color=risk==='LOW'?'var(--green)':risk==='MED'?'var(--yellow)':'var(--red)';
+  roll('sPos',pos,'var(--green)');
+  const ss=document.getElementById('sSig');
+  if(score>=65){ss.textContent='▲ 冲! LONG';ss.className='ani-chip chip-ok'}else if(score<=35){ss.textContent='▼ 撤! SHORT';ss.className='ani-chip chip-ng'}else{ss.textContent='◆ 蹲! WAIT';ss.className='ani-chip chip-wt'}
+  roll('sEv',+ev.toFixed(2),'var(--green)')}
+function roll(id,val,cl){const el=document.getElementById(id);if(!el)return;
+  el.textContent=val+(id==='sWr'||id==='sPos'?'%':'');
+  el.style.color=cl;el.classList.add('pop');setTimeout(()=>el.classList.remove('pop'),150)}
+
+// COMBO 连击
+let comboFade=0;
+function updateCombo(cc){
+  if((cc>=0&&combo>=0)||(cc<0&&combo<=0)){comboFade++}else{comboFade=1}
+  if(comboFade>=3){combo=cc>=0?Math.min(99,combo+1):Math.max(-99,combo-1);comboFade=0}
+  const num=Math.abs(combo);
+  document.getElementById('comboNum').textContent=num;
+  const lbl=document.getElementById('comboLabel');
+  if(combo>0){lbl.textContent=num>=50?'超神连击!! 🔥':'牛牛连击!'}else if(combo<0){lbl.textContent=num>=50?'超神连击!! ❄':'熊熊连击!'}else{lbl.textContent='连击! 冲鸭!'}
+  document.getElementById('gaugeFill').style.width=(num/99*100)+'%';
+  document.getElementById('comboNum').style.animation='none';void document.getElementById('comboNum').offsetWidth;document.getElementById('comboNum').style.animation='comboPop .4s ease-out'}
+
+// TERMINAL 应援墙
+function addLog(){const fans=['铁粉小明','牛牛护卫队','K线战神','满仓敢死队','价值投资者','短线小王子','韭菜大侠','主力侦察兵','均线大师','龙虎榜常客'];
+  const msgs=['买入信号确认! 🚀','这只股我看好! 💪','冲高回落小心! ⚠','主力在吸筹! 🕵','突破前高! 干! 📈','注意止损哦~ 💦','形态完美! ✨','今天大涨预定! 🔮','别追高! 等回调! 📉','量价齐升! 稳! ✅'];
+  const d=document.createElement('div');
+  d.innerHTML='<b style="color:var(--yellow)">'+fans[Math.random()*fans.length|0]+'</b>：<span style="color:var(--cyan)">'+msgs[Math.random()*msgs.length|0]+'</span>';
+  const t=document.getElementById('termOut');t.appendChild(d);
+  const ls=t.querySelectorAll('div');if(ls.length>30)ls[0].remove();
+  t.scrollTop=t.scrollHeight}
+
+// EVENT
+async function runEvent(){
+  const txt=document.getElementById('evtInput').value.trim();const out=document.getElementById('eventOut');
+  if(!txt){alert('请输入热点事件!');return}
+  out.innerHTML='<div style="color:var(--yellow);padding:14px;letter-spacing:2px">⏳ 应援中，正在召集牛牛军团...</div>';
+  try{
+    const r=await fetch('https://api.deepseek.com/v1/chat/completions',{method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+      body:JSON.stringify({model:'deepseek-chat',messages:[{role:'user',content:'你是量化分析师。分析事件对A股板块影响，返回纯JSON：{"summary":"一句话","sectors":[{"name":"板块","direction":"利好/利空/中性","impact":1-10,"confidence":1-10,"reason":"20字内"}]}，至少6个板块。事件：'+txt}],temperature:.3,max_tokens:2048})});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const j=await r.json();const cs=j.choices[0].message.content.replace(/```json\s*/gi,'').replace(/```\s*/g,'').trim();
+    const res=JSON.parse(cs);
+    let h='<div style="color:var(--pink);font-size:14px;padding:6px 4px">🎉 '+res.summary+'</div>';
+    res.sectors.forEach(s=>{
+      const dc=s.direction.includes('利好')?'var(--green)':s.direction.includes('利空')?'var(--red)':'var(--yellow)';
+      const emo=s.direction.includes('利好')?'🐮':s.direction.includes('利空')?'🐻':'🙈';
+      h+='<div class="battle-card"><div class="r1"><span>'+emo+' '+s.name+'</span><span style="color:'+dc+'">'+s.direction+'</span></div>'+
+         '<div class="r2">'+s.reason+' · 把握度 '+s.confidence+'/10</div>'+
+         '<div class="hp-bar"><i style="width:'+(s.impact*10)+'%"></i></div></div>'});
+    out.innerHTML=h;
+  }catch(e){out.innerHTML='<div style="color:var(--red);padding:14px">✕ 应援失败：'+e.message+'</div>'}
+}
+
+function initAll(){setTimeout(()=>dispatchEvent(new Event('resize')),200);
+  initTick();initSig();
+  setInterval(addTick,70);setInterval(updSig,130);
+  setInterval(addDm,900);setInterval(addLog,160)}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='evtInput')runEvent()});
+addEventListener('resize',()=>{tInst&&tInst.resize()});
+</script>
+</body>
+</html>

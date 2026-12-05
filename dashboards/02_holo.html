@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>全息深空 | HOLO SPACE QUANT</title>
+<script src="../assets/echarts.min.js"></script>
+<link href="../assets/fonts/ef968133/fonts.css" rel="stylesheet">
+<style>
+:root{
+  --bg:#020a18;--panel:rgba(6,20,44,.5);--holo:#7df9ff;--holo2:#4fc3f7;--ice:#bfe8ff;--warn:#ffd166;--danger:#ff6b6b;
+  --text:#d7f4ff;--text2:#7fa8c9;--dim:#3d5a78;--border:rgba(125,249,255,.25);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'Rajdhani','Microsoft YaHei',sans-serif;overflow:hidden;height:100vh;width:100vw}
+canvas#stars{position:fixed;inset:0;z-index:0;pointer-events:none}
+/* 全息噪声层 */
+.holo-noise{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.05;
+  background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(125,249,255,.6) 3px 4px)}
+#loadingScreen{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .6s}
+#loadingScreen.hidden{opacity:0;visibility:hidden;pointer-events:none}
+.holo-ring{width:160px;height:160px;border-radius:50%;position:relative;
+  border:2px dashed rgba(125,249,255,.35);animation:ringSpin 5s linear infinite}
+.holo-ring::before{content:'';position:absolute;inset:-22px;border:1px solid rgba(79,195,247,.2);border-radius:50%;animation:ringSpin 8s linear infinite reverse;border-style:dotted}
+.holo-ring::after{content:'';position:absolute;inset:18px;border:1px solid rgba(255,209,102,.3);border-radius:50%;animation:ringSpin 3.5s linear infinite}
+@keyframes ringSpin{to{transform:rotate(360deg)}}
+.load-title{position:absolute;margin-top:230px;font-family:'Share Tech Mono';font-size:22px;letter-spacing:8px;color:var(--holo);
+  text-shadow:0 0 14px var(--holo),0 0 40px rgba(125,249,255,.5);white-space:nowrap}
+.load-bar{width:380px;height:2px;margin-top:280px;background:rgba(125,249,255,.1);overflow:hidden}
+.load-fill{height:100%;width:0;background:linear-gradient(90deg,var(--holo2),var(--holo));box-shadow:0 0 10px var(--holo);transition:width .06s}
+.load-status{margin-top:8px;font-size:10px;color:var(--text2);letter-spacing:3px;font-family:'Share Tech Mono'}
+#main{position:relative;z-index:5;display:none;height:100vh;width:100vw;padding:10px;gap:10px;
+  grid-template-columns:1.7fr 1fr 360px;grid-template-rows:auto 1fr}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:4px;backdrop-filter:blur(10px);position:relative;overflow:hidden;
+  box-shadow:0 0 30px rgba(125,249,255,.05),inset 0 0 40px rgba(79,195,247,.03)}
+.panel::before{content:'';position:absolute;top:0;left:0;width:36px;height:2px;background:var(--holo);box-shadow:0 0 8px var(--holo)}
+.ph{height:30px;display:flex;align-items:center;gap:8px;padding:0 12px;font-family:'Share Tech Mono';font-size:10px;letter-spacing:3px;color:var(--text2);border-bottom:1px solid rgba(125,249,255,.12)}
+.ph .dot{width:6px;height:6px;border-radius:50%;background:var(--holo);box-shadow:0 0 8px var(--holo);animation:blink 1.2s infinite}
+.ph .dot.amber{background:var(--warn);box-shadow:0 0 8px var(--warn)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+#tickPanel{grid-column:1;grid-row:1/3}
+#tickWrap{position:relative;height:calc(100% - 30px)}
+#tickChart{width:100%;height:100%}
+.orbital{position:absolute;top:16px;right:20px;z-index:3;text-align:right}
+.orbital .op{font-family:'Share Tech Mono';font-size:34px;font-weight:700;color:#fff;text-shadow:0 0 16px var(--holo)}
+.orbital .oc{font-family:'Share Tech Mono';font-size:14px}
+.orbit-info{position:absolute;bottom:10px;left:14px;z-index:3;font-family:'Share Tech Mono';font-size:11px;color:var(--ice);letter-spacing:2px;opacity:.8}
+#sectorPanel{grid-column:2;grid-row:1}
+#sectorOrbit{width:100%;height:calc(100% - 30px);position:relative;overflow:hidden}
+.orbit-circle{position:absolute;border-radius:50%;border:1px dashed rgba(125,249,255,.18)}
+.sector-planet{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-family:'Share Tech Mono';cursor:pointer;transition:transform .2s;user-select:none}
+.sector-planet:hover{transform:scale(1.4)}
+.sector-tag{position:absolute;font-size:9px;color:var(--text2);font-family:'Share Tech Mono';letter-spacing:1px;white-space:nowrap}
+#gaugePanel{grid-column:2;grid-row:2}
+#gaugeChart{width:100%;height:calc(100% - 30px)}
+#rightCol{grid-column:3;grid-row:1/3;display:flex;flex-direction:column;gap:10px}
+#eventPanel{flex:1.1;display:flex;flex-direction:column}
+.event-in{display:flex;gap:6px;padding:8px}
+.event-in input{flex:1;background:rgba(0,0,0,.35);border:1px solid var(--border);color:var(--text);font-size:12px;padding:7px 10px;outline:none;font-family:'Share Tech Mono';transition:border-color .3s}
+.event-in input:focus{border-color:var(--holo);box-shadow:0 0 10px rgba(125,249,255,.3)}
+.event-in button{background:rgba(125,249,255,.1);border:1px solid var(--holo);color:var(--holo);font-size:11px;font-family:'Share Tech Mono';padding:7px 12px;cursor:pointer;letter-spacing:2px;transition:all .3s}
+.event-in button:hover{background:rgba(125,249,255,.25);box-shadow:0 0 14px rgba(125,249,255,.4)}
+.event-in button:disabled{opacity:.4}
+#eventOut{flex:1;overflow-y:auto;padding:6px 8px}
+.holo-card{border:1px solid rgba(125,249,255,.2);margin-bottom:6px;padding:8px 10px;background:rgba(79,195,247,.04);position:relative;transition:all .3s}
+.holo-card:hover{border-color:var(--holo);box-shadow:0 0 12px rgba(125,249,255,.25)}
+.holo-card .l1{display:flex;justify-content:space-between;font-family:'Share Tech Mono';font-size:12px}
+.holo-card .l2{font-size:10px;color:var(--text2);margin-top:2px;font-family:'Share Tech Mono'}
+.bar{height:3px;margin-top:5px;background:linear-gradient(90deg,var(--holo2),var(--holo));transition:width .5s}
+#termPanel{flex:1;display:flex;flex-direction:column}
+#termOut{flex:1;overflow:hidden;padding:6px 12px;font-size:10px;line-height:1.8;font-family:'Share Tech Mono';color:var(--holo2)}
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:rgba(125,249,255,.3)}::-webkit-scrollbar-track{background:transparent}
+@media(max-width:1100px){#main{grid-template-columns:1fr;overflow-y:auto;grid-template-rows:none}#tickPanel{height:60vh}#sectorPanel,#gaugePanel{height:40vh}#rightCol{height:80vh}}
+</style>
+<script src="../assets/gate.js"></script>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div class="holo-noise"></div>
+
+<div id="loadingScreen">
+  <div class="holo-ring"></div>
+  <div class="load-title">HOLO SPACE QUANT</div>
+  <div class="load-bar"><div class="load-fill" id="loadFill"></div></div>
+  <div class="load-status" id="loadStatus">校准全息投影 ...</div>
+</div>
+
+<div id="main">
+  <div class="panel" id="tickPanel">
+    <div class="ph"><span class="dot"></span>HOLO CANDLE · 全息K线 NVDA <span style="margin-left:auto;color:var(--warn)">● LIVE</span></div>
+    <div id="tickWrap">
+      <div id="tickChart"></div>
+      <div class="orbital"><div class="op" id="opPrice">146.80</div><div class="oc" id="opChg" style="color:var(--holo)">+0.00%</div></div>
+      <div class="orbit-info" id="orbitInfo">STATION-7 · 深空信号链已链接</div>
+    </div>
+  </div>
+  <div class="panel" id="sectorPanel">
+    <div class="ph"><span class="dot amber"></span>SECTOR ORBITAL SYSTEM · 板块星系</div>
+    <div id="sectorOrbit"></div>
+  </div>
+  <div class="panel" id="gaugePanel">
+    <div class="ph"><span class="dot"></span>ENERGY CORE · 能量核心</div>
+    <div id="gaugeChart"></div>
+  </div>
+  <div id="rightCol">
+    <div class="panel" id="eventPanel">
+      <div class="ph"><span class="dot"></span>EVENT WARP · 事件跃迁</div>
+      <div class="event-in"><input id="evtInput" placeholder="输入热点事件，跃迁推演..."><button onclick="runEvent()">跃迁</button></div>
+      <div id="eventOut"></div>
+    </div>
+    <div class="panel" id="termPanel">
+      <div class="ph"><span class="dot"></span>SPACE TERMINAL <span style="margin-left:auto;color:var(--warn)">● LIVE</span></div>
+      <div id="termOut"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// 星空
+const st=document.getElementById('stars'),sx=st.getContext('2d');
+let W,H;function rs(){W=st.width=innerWidth;H=st.height=innerHeight}
+addEventListener('resize',rs);rs();
+const stars=[];for(let i=0;i<180;i++)stars.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.4+.2,tw:Math.random()*Math.PI*2,sp:Math.random()*.03+.01,cl:Math.random()>.85?'#ffd166':Math.random()>.5?'#7df9ff':'#bfe8ff'});
+const shoot=[];let shootT=0;
+function drawStars(){sx.clearRect(0,0,W,H);
+  stars.forEach(s=>{s.tw+=s.sp;sx.beginPath();sx.arc(s.x,s.y,s.r,0,7);sx.fillStyle=s.cl;sx.globalAlpha=.4+Math.abs(Math.sin(s.tw))*.6;sx.fill();sx.globalAlpha=1});
+  // 星云
+  const g=sx.createRadialGradient(W*.2,H*.25,0,W*.2,H*.25,W*.5);
+  g.addColorStop(0,'rgba(79,195,247,.06)');g.addColorStop(1,'transparent');
+  sx.fillStyle=g;sx.fillRect(0,0,W,H);
+  // 流星
+  if(++shootT>180&&shoot.length<3){shootT=0;shoot.push({x:Math.random()*W,y:-20,vx:6+Math.random()*5,vy:2+Math.random()*2,life:1})}
+  shoot.forEach(sh=>{sh.x+=sh.vx;sh.y+=sh.vy;sh.life-=.015;
+    sx.strokeStyle='rgba(125,249,255,'+sh.life+')';sx.lineWidth=1;
+    sx.beginPath();sx.moveTo(sh.x,sh.y);sx.lineTo(sh.x-sh.vx*4,sh.y-sh.vy*4);sx.stroke()});
+  shoot=shoot.filter(s=>s.life>0);
+  requestAnimationFrame(drawStars)}
+drawStars();
+
+// LOADING
+(function(){const f=document.getElementById('loadFill'),s=document.getElementById('loadStatus');let p=0;
+const msgs=['校准全息投影...','链接深空数据站...','解析星际行情流...','HOLO 引擎就绪'];
+function st(){if(p<100){p+=2.5+Math.random()*8;if(p>100)p=100;f.style.width=p+'%';s.textContent=msgs[Math.min(Math.floor(p/25),3)];setTimeout(st,50+Math.random()*30)}else{s.textContent='READY';setTimeout(()=>{document.getElementById('loadingScreen').classList.add('hidden');document.getElementById('main').style.display='grid';initAll()},250)}}st()})();
+
+// TICK CANDLE
+let price=146.8,base=146.8,count=0,rets=[];
+const R=240;let candles=[],tInst=null;
+function initCandle(){tInst=echarts.init(document.getElementById('tickChart'),null,{devicePixelRatio:devicePixelRatio||1});
+  for(let i=0;i<R;i++)candles.push({o:price,c:price,l:price*.998,h:price*1.002});
+  const d=candles.map(k=>[k.o,k.c,k.l,k.h]);
+  tInst.setOption({backgroundColor:'transparent',animation:false,grid:{left:8,right:8,top:12,bottom:8},
+    xAxis:{type:'category',data:Array(R).fill(''),show:false},
+    yAxis:{show:false,min:'dataMin',max:'dataMax'},
+    series:[{type:'candlestick',data:d,itemStyle:{color:'rgba(125,249,255,.92)',color0:'rgba(255,107,107,.85)',borderColor:'#7df9ff',borderColor0:'#ff6b6b'},
+      markPoint:{data:[{coord:[R-1,price],symbol:'triangle',symbolSize:12,itemStyle:{color:'#ffd166',shadowBlur:14,shadowColor:'#ffd166'}}],animation:false}}]})}
+function addCandle(){count++;
+  let v=.004+Math.abs(Math.sin(count*.04))*.014,r=(Math.random()-.47)*v+Math.sin(count*.06)*.004;
+  if(Math.random()<.02)r*=(Math.random()>.5?3:-3);
+  price*=(1+r);price=Math.max(80,Math.min(350,price));
+  const last=candles[candles.length-1];
+  const k={o:last.c,c:price,l:Math.min(price,last.c)*(1-Math.random()*.004),h:Math.max(price,last.c)*(1+Math.random()*.004)};
+  candles.push(k);candles.shift();
+  rets.push(r*100);if(rets.length>100)rets.shift();
+  const c=((price-base)/base*100);
+  document.getElementById('opPrice').textContent=price.toFixed(2);
+  const e=document.getElementById('opChg');e.textContent=(c>=0?'+':'')+c.toFixed(2)+'%';e.style.color=c>=0?'var(--holo)':'var(--danger)';
+  const d=candles.map(k=>[k.o,k.c,k.l,k.h]);
+  tInst.setOption({series:[{data:d,markPoint:{data:[{coord:[d.length-1,+price.toFixed(2)]}]}}],yAxis:{min:Math.min.apply(null,candles.map(x=>x.l))*.997,max:Math.max.apply(null,candles.map(x=>x.h))*1.003}});
+  const oi=document.getElementById('orbitInfo');
+  oi.textContent=count%20===0?['STATION-7 · 深空信号链已链接','轨道偏移 +0.31AU · 稳定','太阳风强度 中等 · 无干扰','多空引力场 平衡态'][Math.random()*4|0]:oi.textContent}
+
+// SECTOR ORBIT
+const sectors=[['AI算力',28],['半导体',30],['新能源',25],['医药',22],['白酒',20],['券商',24],['军工',18],['机器人',26]];
+let orbitTimers=[];
+function initOrbit(){
+  const box=document.getElementById('sectorOrbit');
+  const w=box.clientWidth,h=box.clientHeight;
+  const cx=w/2,cy=h*0.46;
+  const radii=[Math.min(w,h)*.38,Math.min(w,h)*.3,Math.min(w,h)*.22];
+  [0,1,2].forEach(i=>{const el=document.createElement('div');el.className='orbit-circle';
+    const sz=radii[i]*2;el.style.cssText='left:'+(cx-radii[i])+'px;top:'+(cy-radii[i])+'px;width:'+sz+'px;height:'+sz+'px';box.appendChild(el)});
+  sectors.forEach((s,i)=>{
+    const ring=i%3,ang=i/8*Math.PI*2;
+    const rad=radii[ring];
+    const planet=document.createElement('div');
+    const isUp=(i%2===0);
+    planet.className='sector-planet';
+    planet.style.cssText='width:30px;height:30px;left:'+(cx+rad*Math.cos(ang)-15)+'px;top:'+(cy+rad*Math.sin(ang)-15)+'px;'+
+      'background:radial-gradient(circle at 35% 35%,'+(isUp?'#aef4ff':'#ffb3b3')+','+(isUp?'#1a6ba8':'#8a3b5c')+');'+
+      'box-shadow:0 0 12px rgba(125,249,255,.5),inset -3px -3px 6px rgba(0,0,0,.5);';
+    planet.innerHTML='<span style="font-size:9px;color:#fff;text-shadow:0 0 4px #000">'+s[0].slice(0,2)+'</span>';
+    planet.title=s[0]+' 热度 '+s[1];
+    box.appendChild(planet);
+    const tag=document.createElement('div');
+    tag.className='sector-tag';
+    tag.textContent=s[0]+' '+s[1];
+    tag.style.cssText='left:'+(cx+rad*1.14*Math.cos(ang))+'px;top:'+(cy+rad*1.14*Math.sin(ang))+'px;transform:translate(-50%,-50%)';
+    box.appendChild(tag);
+    // 行星公转动画
+    let t=Math.random()*6;
+    const speed=.05+.02*Math.random();
+    orbitTimers.push(setInterval(()=>{
+      t+=speed;const a2=ang+t;
+      planet.style.left=(cx+rad*Math.cos(a2)-15)+'px';
+      planet.style.top=(cy+rad*Math.sin(a2)-15)+'px';
+      tag.style.left=(cx+rad*1.16*Math.cos(a2))+'px';
+      tag.style.top=(cy+rad*1.16*Math.sin(a2))+'px';
+    },50));
+  });
+}
+
+// GAUGE
+let gInst=null;
+function initGauge(){gInst=echarts.init(document.getElementById('gaugeChart'),null,{devicePixelRatio:devicePixelRatio||1});
+  gInst.setOption({backgroundColor:'transparent',
+    series:[{type:'gauge',startAngle:180,endAngle:0,min:0,max:100,radius:'95%',center:['50%','62%'],
+      axisLine:{lineStyle:{width:10,color:[[.35,'#4fc3f7'],[.7,'#7df9ff'],[1,'#ff6b6b']]}},
+      pointer:{itemStyle:{color:'#fff'},width:4},
+      axisTick:{distance:-12,length:3,lineStyle:{color:'#fff'}},
+      splitLine:{distance:-16,length:6,lineStyle:{color:'#fff',width:1}},
+      axisLabel:{distance:-24,color:'#7fa8c9',fontSize:9,fontFamily:'Share Tech Mono'},
+      title:{offsetCenter:[0,'78%'],color:'#3d5a78',fontSize:10,fontFamily:'Share Tech Mono'},
+      detail:{valueAnimation:true,offsetCenter:[0,'40%'],fontSize:22,fontWeight:700,color:'#fff',fontFamily:'Share Tech Mono',formatter:'{value}'},
+      data:[{value:50,name:'星际波动率'}]}]})}
+
+// TERMINAL
+const sats=['ORB-1','ORB-2','ORB-3','ORB-4','ORB-5'];
+const acts=['LINK','SYNC','WARP','SCAN','DRIFT','DOCK','EXIT'];
+function addLog(){const n=new Date();const ts=('0'+n.getHours()).slice(-2)+':'+('0'+n.getMinutes()).slice(-2)+':'+('0'+n.getSeconds()).slice(-2)+'.'+String(n.getMilliseconds()).padStart(3,'0');
+  const msg=['信号强度 '+Math.round(40+Math.random()*55)+'%','数据包 #'+Math.floor(Math.random()*9999)+' 已接收','轨道 '+(Math.random()>.5?'偏多':'偏空')+' 校准完毕','太阳耀斑活跃 · 波动预警','深空行情同步中...','引力异常 · 谨慎建仓'][Math.random()*6|0];
+  const d=document.createElement('div');
+  d.innerHTML='<span style="color:var(--dim)">['+ts+']</span> <span style="color:var(--holo)">'+sats[Math.random()*sats.length|0]+'</span> <span style="color:var(--warn)">'+acts[Math.random()*acts.length|0]+'</span> :: '+msg;
+  const t=document.getElementById('termOut');t.appendChild(d);
+  const ls=t.querySelectorAll('div');if(ls.length>40)ls[0].remove();
+  ls.forEach((l,i)=>{const p=ls.length-i;p>25?l.style.opacity=.08:p>15?l.style.opacity=.25:p>7?l.style.opacity=.6:l.style.opacity=1});
+  t.scrollTop=t.scrollHeight}
+
+// EVENT
+async function runEvent(){
+  const txt=document.getElementById('evtInput').value.trim();const out=document.getElementById('eventOut');
+  if(!txt){alert('请输入热点事件');return}
+  const key=window.getDSKey?window.getDSKey():'';
+  if(!key){if(window.openKeyGate)window.openKeyGate();return}
+  out.innerHTML='<div style="color:var(--holo);font-family:Share Tech Mono;padding:12px;letter-spacing:2px">⏳ 跃迁推演中 ...</div>';
+  try{
+    const r=await fetch('https://api.deepseek.com/v1/chat/completions',{method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+      body:JSON.stringify({model:'deepseek-chat',messages:[{role:'user',content:'你是量化分析师。分析事件对A股板块影响，返回纯JSON：{"summary":"一句话","sectors":[{"name":"板块","direction":"利好/利空/中性","impact":1-10,"confidence":1-10,"reason":"20字内"}]}，至少6个板块。事件：'+txt}],temperature:.3,max_tokens:2048})});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const j=await r.json();const cs=j.choices[0].message.content.replace(/```json\s*/gi,'').replace(/```\s*/g,'').trim();
+    const res=JSON.parse(cs);
+    let h='<div style="color:var(--warn);font-family:Share Tech Mono;font-size:12px;padding:6px 4px">◆ '+res.summary+'</div>';
+    res.sectors.forEach(s=>{
+      const dc=s.direction.includes('利好')?'var(--holo)':s.direction.includes('利空')?'var(--danger)':'var(--warn)';
+      h+='<div class="holo-card"><div class="l1"><span>'+s.name+'</span><span style="color:'+dc+'">'+s.direction+'</span></div>'+
+         '<div class="l2">'+s.reason+' · 置信度 '+s.confidence+'/10</div>'+
+         '<div class="bar" style="width:'+(s.impact*10)+'%"></div></div>'});
+    out.innerHTML=h;
+  }catch(e){out.innerHTML='<div style="color:var(--danger);padding:12px;font-family:Share Tech Mono">✕ 跃迁失败：'+e.message+'</div>'}
+}
+
+function initAll(){setTimeout(()=>dispatchEvent(new Event('resize')),200);
+  initCandle();initOrbit();initGauge();
+  setInterval(addCandle,120);setInterval(()=>{gInst.setOption({series:[{data:[{value:Math.round(40+Math.abs(Math.sin(count*.03))*45)}]}]})},400);
+  setInterval(addLog,110)}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='evtInput')runEvent()});
+addEventListener('resize',()=>{tInst&&tInst.resize();gInst&&gInst.resize()});
+</script>
+</body>
+</html>

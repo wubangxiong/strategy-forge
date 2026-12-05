@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>蒸汽波复古 | VAPORWAVE RETRO QUANT</title>
+<script src="../assets/echarts.min.js"></script>
+<link href="../assets/fonts/c023d4ed/fonts.css" rel="stylesheet">
+<style>
+:root{
+  --bg:#1a0b2e;--pink:#ff7bd5;--purple:#b388ff;--cyan:#6ef3ff;--sun:#ffd166;--cream:#fdf0d5;--dim:#7a5c9e;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--cream);font-family:'VT323','Microsoft YaHei',monospace;overflow:hidden;height:100vh;width:100vw}
+/* 网格地平线 */
+#gridFloor{position:fixed;left:0;right:0;bottom:0;height:40vh;z-index:0;pointer-events:none;
+  background:
+    linear-gradient(180deg,transparent 0%,rgba(179,136,255,.25) 100%);
+  transform:perspective(400px) rotateX(60deg);transform-origin:top;
+  mask-image:linear-gradient(180deg,transparent,rgba(0,0,0,.9));-webkit-mask-image:linear-gradient(180deg,transparent,rgba(0,0,0,.9))}
+#gridFloor::before{content:'';position:absolute;inset:0;
+  background:repeating-linear-gradient(0deg,transparent 0 38px,rgba(255,123,213,.5) 38px 40px),
+             repeating-linear-gradient(90deg,transparent 0 38px,rgba(110,243,255,.5) 38px 40px)}
+/* 复古太阳 */
+#retroSun{position:fixed;top:9vh;left:50%;transform:translateX(-50%);width:230px;height:230px;z-index:0;pointer-events:none;
+  background:linear-gradient(180deg,var(--sun),#ff8fab,#ff4fa3);border-radius:50%;
+  box-shadow:0 0 60px rgba(255,209,102,.5),0 0 120px rgba(255,79,163,.4);
+  mask-image:repeating-linear-gradient(0deg,#000 0 9px,transparent 9px 20px);-webkit-mask-image:repeating-linear-gradient(0deg,#000 0 9px,transparent 9px 20px)}
+/* 大理石纹理点缀 */
+.marble{position:fixed;z-index:0;width:90px;height:90px;opacity:.28;pointer-events:none;
+  background:linear-gradient(135deg,#fdf0d5 30%,#d9c2a3 30% 60%,#fdf0d5 60%);
+  border-radius:12px;border:2px solid rgba(253,240,213,.4);animation:floatMarble 8s ease-in-out infinite}
+.marble.m1{top:16%;right:8%}.marble.m2{bottom:18%;left:7%;animation-delay:-3s}
+@keyframes floatMarble{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-18px) rotate(6deg)}}
+#loadingScreen{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .6s}
+#loadingScreen.hidden{opacity:0;visibility:hidden;pointer-events:none}
+/* 磁带 */
+.tapedeck{width:300px;height:130px;background:linear-gradient(135deg,#2d1645,#1a0b2e);border:3px solid var(--pink);border-radius:14px;position:relative;box-shadow:0 0 30px rgba(255,123,213,.35)}
+.tapedeck .reel{position:absolute;top:24px;width:74px;height:74px;border-radius:50%;border:4px solid var(--cyan);
+  background:radial-gradient(circle,#1a0b2e 30%,transparent 31%);box-shadow:inset 0 0 14px rgba(110,243,255,.5)}
+.tapedeck .reel.left{left:22px}.tapedeck .reel.right{right:22px}
+.tapedeck .reel::before{content:'';position:absolute;top:50%;left:50%;width:14px;height:14px;background:var(--pink);border-radius:50%;transform:translate(-50%,-50%)}
+.tapedeck .reel i{position:absolute;top:50%;left:50%;width:58px;height:2px;background:var(--cyan);transform-origin:left;animation:reel 2s linear infinite}
+.tapedeck .reel.right i{animation-delay:-1s}
+@keyframes reel{to{transform:rotate(360deg)}}
+.tapedeck .window{position:absolute;top:40px;left:110px;width:80px;height:44px;background:#000;border:3px solid var(--dim);overflow:hidden}
+.tapedeck .tape{position:absolute;top:20px;width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan);animation:tapeMove 2.4s linear infinite}
+@keyframes tapeMove{0%{left:2px}100%{left:calc(100% - 10px)}}
+.load-title{margin-top:36px;font-family:'Press Start 2P';font-size:16px;letter-spacing:3px;color:var(--pink);text-shadow:0 0 20px var(--pink);animation:glitch 3s infinite}
+@keyframes glitch{0%,100%{transform:none}92%{transform:none}93%{transform:translate(-3px,2px)}95%{transform:translate(3px,-2px)}97%{transform:none}}
+#main{position:relative;z-index:5;display:none;height:100vh;width:100vw;padding:12px;gap:12px;
+  grid-template-columns:1.6fr 1fr 330px;grid-template-rows:auto 1fr}
+.panel{background:rgba(42,20,70,.7);border:3px solid rgba(255,123,213,.35);border-radius:10px;position:relative;overflow:hidden;
+  box-shadow:0 0 26px rgba(255,123,213,.12);backdrop-filter:blur(4px)}
+.panel::after{content:'◉ REC';position:absolute;top:7px;right:10px;font-size:11px;color:var(--pink);animation:recBlink 1.6s steps(1) infinite}
+@keyframes recBlink{50%{opacity:0}}
+.ph{height:34px;display:flex;align-items:center;gap:10px;padding:0 14px;font-family:'Press Start 2P';font-size:9px;color:var(--cyan);letter-spacing:2px;border-bottom:2px solid rgba(255,123,213,.2)}
+#tickPanel{grid-column:1;grid-row:1/3}
+#tickWrap{position:relative;height:calc(100% - 34px)}
+#tickChart{width:100%;height:100%}
+.retro-price{position:absolute;top:12px;right:18px;z-index:3;text-align:right}
+.retro-price .rp{font-family:'Press Start 2P';font-size:26px;color:var(--cream);text-shadow:0 0 16px var(--cyan);line-height:1.4}
+.retro-price .rc{font-size:15px;font-family:'VT323'}
+/* 滚动字幕 */
+.ticker{position:absolute;bottom:8px;left:0;width:100%;overflow:hidden;z-index:3;height:22px}
+.ticker-in{display:inline-block;white-space:nowrap;padding-left:100%;animation:ticker 30s linear infinite;font-size:15px;color:var(--sun);letter-spacing:2px}
+@keyframes ticker{to{transform:translateX(-100%)}}
+#mixPanel{grid-column:2;grid-row:1}
+.mix-row{display:flex;align-items:center;gap:10px;padding:7px 14px;border-bottom:1px dashed rgba(255,123,213,.15);font-size:17px}
+.mix-row .lbl{color:var(--purple);min-width:58px}
+.mix-row .val{font-size:22px;font-weight:700;min-width:44px;text-align:right;color:var(--cream);transition:transform .15s}
+.mix-row .val.pop{transform:scale(1.2)}
+.mix-row .val.big{font-size:28px}
+.mix-chip{display:inline-block;padding:1px 10px;border-radius:4px;font-size:12px;border:1px solid}
+.chip-cyan{color:var(--cyan);border-color:var(--cyan)}
+.chip-pink{color:var(--pink);border-color:var(--pink)}
+.chip-sun{color:var(--sun);border-color:var(--sun)}
+.mix-div{height:1px;margin:4px 14px;background:repeating-linear-gradient(90deg,var(--pink) 0 6px,transparent 6px 12px)}
+.mix-div span{display:block;text-align:center;transform:translateY(-9px);font-size:13px;color:var(--dim);background:rgba(42,20,70,.9);width:max-content;margin:0 auto;padding:0 8px}
+#vinylePanel{grid-column:2;grid-row:2;display:flex;align-items:center;justify-content:center;flex-direction:column;position:relative;overflow:hidden}
+#vinyle{width:180px;height:180px;border-radius:50%;background:repeating-radial-gradient(circle,#1a0b2e 0 8px,#2d1645 8px 16px);
+  border:4px solid var(--pink);position:relative;animation:spin 6s linear infinite;box-shadow:0 0 30px rgba(255,123,213,.3)}
+#vinyle::after{content:'';position:absolute;top:50%;left:50%;width:44px;height:44px;background:linear-gradient(135deg,var(--pink),var(--purple));border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 14px var(--pink)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.vinyl-label{margin-top:12px;font-size:16px;color:var(--purple);letter-spacing:2px}
+.vinyl-sub{font-size:13px;color:var(--dim)}
+#rightCol{grid-column:3;grid-row:1/3;display:flex;flex-direction:column;gap:12px}
+#eventPanel{flex:1.1;display:flex;flex-direction:column}
+.event-in{display:flex;gap:8px;padding:10px}
+.event-in input{flex:1;background:rgba(0,0,0,.35);border:2px solid rgba(255,123,213,.3);color:var(--cream);font-size:16px;padding:7px 12px;outline:none;font-family:'VT323';transition:all .3s}
+.event-in input:focus{border-color:var(--cyan)}
+.event-in button{background:linear-gradient(135deg,var(--pink),var(--purple));border:2px solid var(--cream);color:#fff;font-size:15px;padding:7px 16px;cursor:pointer;font-family:'VT323';letter-spacing:2px;transition:all .3s}
+.event-in button:hover{box-shadow:0 0 16px var(--pink);transform:translateY(-2px)}
+.event-in button:disabled{opacity:.4}
+#eventOut{flex:1;overflow-y:auto;padding:8px}
+.vhs-card{border:2px solid rgba(255,123,213,.25);background:rgba(0,0,0,.3);margin-bottom:6px;padding:8px 12px;transition:all .3s}
+.vhs-card:hover{border-color:var(--cyan)}
+.vhs-card .r1{display:flex;justify-content:space-between;font-size:16px;font-weight:700}
+.vhs-card .r2{font-size:13px;color:var(--purple);margin-top:2px}
+.vhs-card .eq{display:flex;gap:2px;height:14px;margin-top:6px;align-items:flex-end}
+.vhs-card .eq i{width:5px;background:linear-gradient(180deg,var(--pink),var(--cyan));border-radius:1px;animation:eq 1s ease-in-out infinite}
+@keyframes eq{0%,100%{height:20%}50%{height:100%}}
+#termPanel{flex:1;display:flex;flex-direction:column}
+#termOut{flex:1;overflow:hidden;padding:8px 14px;font-size:15px;line-height:1.9;color:var(--purple)}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:var(--pink)}::-webkit-scrollbar-track{background:transparent}
+@media(max-width:1100px){#main{grid-template-columns:1fr;overflow-y:auto}#tickPanel{height:62vh}#mixPanel,#vinylePanel{height:auto}#rightCol{height:80vh}}
+</style>
+<script src="../assets/gate.js"></script>
+</head>
+<body>
+<div id="gridFloor"></div>
+<div id="retroSun"></div>
+<div class="marble m1">🏛</div>
+<div class="marble m2">🦢</div>
+
+<div id="loadingScreen">
+  <div class="tapedeck">
+    <div class="reel left"><i></i></div>
+    <div class="reel right"><i></i></div>
+    <div class="window"><div class="tape"></div></div>
+  </div>
+  <div class="load-title">RETRO MARKET</div>
+</div>
+
+<div id="main">
+  <div class="panel" id="tickPanel">
+    <div class="ph">♪ 城市行情 · CITY TICK <span style="margin-left:auto;color:var(--pink)">● 播放中</span></div>
+    <div id="tickWrap">
+      <div id="tickChart"></div>
+      <div class="retro-price"><div class="rp" id="rp">146.80</div><div class="rc" id="rc" style="color:var(--cyan)">+0.00%</div></div>
+      <div class="ticker"><div class="ticker-in" id="tickerIn"></div></div>
+    </div>
+  </div>
+  <div class="panel" id="mixPanel">
+    <div class="ph">♪ 混音信号 · MIX TAPE</div>
+    <div id="mixBody"></div>
+  </div>
+  <div class="panel" id="vinylePanel">
+    <div id="vinyle"></div>
+    <div class="vinyl-label">♫ 都市节奏 · CITY POP</div>
+    <div class="vinyl-sub" id="vinylSub">BPM 128 · 多头旋律</div>
+  </div>
+  <div id="rightCol">
+    <div class="panel" id="eventPanel">
+      <div class="ph">♪ 录像带情报 · VHS INTEL</div>
+      <div class="event-in"><input id="evtInput" placeholder="输入热点事件..."><button onclick="runEvent()">回放</button></div>
+      <div id="eventOut"></div>
+    </div>
+    <div class="panel" id="termPanel">
+      <div class="ph">♪ 电台日志 <span style="margin-left:auto;color:var(--pink)">● 直播</span></div>
+      <div id="termOut"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// LOADING
+(function(){const ls=document.getElementById('loadingScreen');let t=0;
+  const iv=setInterval(()=>{t+=Math.random()*13;if(t>=100){clearInterval(iv);ls.classList.add('hidden');document.getElementById('main').style.display='grid';initAll()}},90)})();
+
+// TICK
+let price=146.8,base=146.8,count=0;
+const R=400;let tData=[],tInst=null;
+function initTick(){tInst=echarts.init(document.getElementById('tickChart'),null,{devicePixelRatio:devicePixelRatio||1});
+  tData=Array(R).fill(price);
+  tInst.setOption({backgroundColor:'transparent',animation:false,grid:{left:8,right:8,top:12,bottom:8},
+    xAxis:{type:'category',data:Array(R).fill(''),show:false},
+    yAxis:{show:false,min:'dataMin',max:'dataMax'},
+    series:[{type:'line',data:tData,symbol:'none',smooth:true,
+      lineStyle:{color:'#ff7bd5',width:2.5,shadowBlur:16,shadowColor:'#ff7bd5'},
+      areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(255,123,213,.3)'},{offset:1,color:'transparent'}])},
+      markPoint:{data:[{coord:[R-1,price],symbol:'diamond',symbolSize:13,itemStyle:{color:'#6ef3ff',shadowBlur:14,shadowColor:'#6ef3ff'}}],animation:false}}]})}
+function addTick(){count++;
+  let v=.003+Math.abs(Math.sin(count*.04))*.012,r=(Math.random()-.48)*v+Math.sin(count*.06)*.004;
+  if(Math.random()<.015)r*=(Math.random()>.5?3.5:-3.5);
+  price*=(1+r);price=Math.max(80,Math.min(350,price));
+  tData.push(+price.toFixed(2));tData.shift();
+  const cc=((price-base)/base*100);
+  document.getElementById('rp').textContent=price.toFixed(2);
+  const e=document.getElementById('rc');e.textContent=(cc>=0?'+':'')+cc.toFixed(2)+'%';e.style.color=cc>=0?'var(--cyan)':'var(--pink)';
+  const d=tData.slice();
+  tInst.setOption({series:[{data:d,markPoint:{data:[{coord:[d.length-1,+price.toFixed(2)]}]}}],yAxis:{min:Math.min.apply(null,d)*.996,max:Math.max.apply(null,d)*1.004}});
+  updVinyl(cc)}
+
+// TICKER 滚动字幕
+function initTicker(){const arr=['♪ 都市行情直播中','RADIO 88.8 FM · 量化频道','今夜霓虹 · 多头不眠','节奏欢快 · 顺势而为','鼓点密集 · 波动加大','BASS UP · 底部抬升','旋律上扬 · 主升浪']};
+function updTicker(){const cc=((price-base)/base*100);
+  document.getElementById('tickerIn').textContent='♫ '+price.toFixed(2)+' '+(cc>=0?'+':'')+cc.toFixed(2)+'%  ♫ '+['都市行情直播中','霓虹之下 多空交织','BASS UP 底部抬升','旋律上扬 主升浪','鼓点密集 波动加大','慢板回调 蓄力再冲','吉他solo 主升行情'][Math.random()*7|0]+'　'} 
+// (每3秒换一次字幕)
+let tickerTimer;
+function startTicker(){updTicker();tickerTimer=setInterval(updTicker,3400)}
+
+// MIX SIGNAL
+function initMix(){let h='';
+  h+='<div class="mix-row"><span class="lbl">波动</span><span class="val" id="sVol" style="color:var(--cyan)">50</span><span class="mix-chip chip-cyan" id="sVolT">正常</span></div>';
+  h+='<div class="mix-row"><span class="lbl">评分</span><span class="val big" id="sScore" style="color:var(--pink)">65</span><span class="mix-chip chip-pink" id="sScoreT">看多</span></div>';
+  h+='<div class="mix-div"><span>· 推导 ·</span></div>';
+  h+='<div class="mix-row"><span class="lbl">胜率</span><span class="val" id="sWr" style="color:var(--cream)">55%</span></div>';
+  h+='<div class="mix-row"><span class="lbl">赔率</span><span class="val" id="sOd" style="color:var(--sun)">1:2.0</span></div>';
+  h+='<div class="mix-row"><span class="lbl">风险</span><span class="val" id="sRk" style="color:var(--sun)">MED</span></div>';
+  h+='<div class="mix-div"><span>· 执行 ·</span></div>';
+  h+='<div class="mix-row"><span class="lbl">仓位</span><span class="val big" id="sPos" style="color:var(--cyan)">10%</span><span class="mix-chip chip-cyan" id="sSig">▲ LONG</span></div>';
+  h+='<div class="mix-row" style="border:none"><span class="lbl">EV</span><span class="val" id="sEv" style="color:var(--cyan)">+2.5%</span></div>';
+  document.getElementById('mixBody').innerHTML=h}
+function updMix(){
+  const score=Math.min(100,Math.max(5,Math.round(55+Math.sin(count*.04)*18+Math.sin(count*.07)*10)));
+  const wr=Math.min(95,Math.max(10,40+(score-50)*.56));
+  const odd=Math.min(5,Math.max(1.3,1+score/100*4));
+  const risk=score>=70?'LOW':score>=45?'MED':'HIGH';
+  const p=wr/100,q=1-p,b=odd,kelly=Math.min(30,Math.max(1,Math.max(0,(p*b-q)/b)*100));
+  let pos=+(kelly*.5).toFixed(1);if(risk==='HIGH')pos=Math.min(pos,8);if(risk==='MED')pos=Math.min(pos,18);
+  const ev=+(wr/100*odd-(1-wr/100))*100/odd;
+  roll('sScore',Math.round(score),score>=70?'var(--pink)':'var(--sun)');
+  const st=document.getElementById('sScoreT');
+  if(score>=65){st.textContent='看多';st.className='mix-chip chip-pink'}else if(score<=35){st.textContent='看空';st.className='mix-chip chip-cyan'}else{st.textContent='观望';st.className='mix-chip chip-sun'}
+  roll('sWr',Math.round(wr),'var(--cream)');
+  document.getElementById('sOd').textContent='1:'+odd.toFixed(1);
+  const re=document.getElementById('sRk');re.textContent=risk;re.style.color=risk==='LOW'?'var(--cyan)':risk==='MED'?'var(--sun)':'var(--pink)';
+  roll('sPos',pos,'var(--cyan)');
+  const ss=document.getElementById('sSig');
+  if(score>=65){ss.textContent='▲ LONG';ss.className='mix-chip chip-pink'}else if(score<=35){ss.textContent='▼ SHORT';ss.className='mix-chip chip-cyan'}else{ss.textContent='◆ WAIT';ss.className='mix-chip chip-sun'}
+  roll('sEv',+ev.toFixed(2),'var(--cyan)')}
+function roll(id,val,cl){const el=document.getElementById(id);if(!el)return;
+  el.textContent=val+(id==='sWr'||id==='sPos'?'%':'');
+  el.style.color=cl;el.classList.add('pop');setTimeout(()=>el.classList.remove('pop'),150)}
+
+// VINYL
+function updVinyl(cc){
+  const spin=document.getElementById('vinyle');
+  const speed=cc>=0?4:7;
+  spin.style.animationDuration=speed+'s';
+  document.getElementById('vinylSub').textContent=(cc>=0?'BPM 128 · 多头旋律':'BPM 90 · 空头慢板')}
+
+// TERMINAL 电台
+function addLog(){const dj=['午夜电台主持人','都市浪人','霓虹流浪者','荧光棒持有者','像素收藏家'];
+  const msgs=['欢迎收听量化电台~','今晚多头气息浓郁','注意节奏，轻仓踩点','这段K线很有味道','建议跟随主旋律','别被噪音带跑偏了','收米之夜，好运加持','回调是给上车机会'];
+  const d=document.createElement('div');
+  d.innerHTML='<span style="color:var(--pink)">['+dj[Math.random()*dj.length|0]+']</span> '+msgs[Math.random()*msgs.length|0];
+  const t=document.getElementById('termOut');t.appendChild(d);
+  const ls=t.querySelectorAll('div');if(ls.length>28)ls[0].remove();
+  ls.forEach((l,i)=>{const p=ls.length-i;p>18?l.style.opacity=.12:p>10?l.style.opacity=.35:p>5?l.style.opacity=.6:l.style.opacity=1});
+  t.scrollTop=t.scrollHeight}
+
+// EVENT
+async function runEvent(){
+  const txt=document.getElementById('evtInput').value.trim();const out=document.getElementById('eventOut');
+  if(!txt){alert('请输入热点事件');return}
+  const key=window.getDSKey?window.getDSKey():'';
+  if(!key){if(window.openKeyGate)window.openKeyGate();return}
+  out.innerHTML='<div style="color:var(--pink);padding:14px;font-size:16px">⏳ 倒带中，正在回放情报...</div>';
+  try{
+    const r=await fetch('https://api.deepseek.com/v1/chat/completions',{method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+      body:JSON.stringify({model:'deepseek-chat',messages:[{role:'user',content:'你是量化分析师。分析事件对A股板块影响，返回纯JSON：{"summary":"一句话","sectors":[{"name":"板块","direction":"利好/利空/中性","impact":1-10,"confidence":1-10,"reason":"20字内"}]}，至少6个板块。事件：'+txt}],temperature:.3,max_tokens:2048})});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const j=await r.json();const cs=j.choices[0].message.content.replace(/```json\s*/gi,'').replace(/```\s*/g,'').trim();
+    const res=JSON.parse(cs);
+    let h='<div style="color:var(--sun);font-size:16px;padding:6px 4px">♪ '+res.summary+'</div>';
+    res.sectors.forEach(s=>{
+      const dc=s.direction.includes('利好')?'var(--cyan)':s.direction.includes('利空')?'var(--pink)':'var(--sun)';
+      h+='<div class="vhs-card"><div class="r1"><span>'+s.name+'</span><span style="color:'+dc+'">'+s.direction+'</span></div>'+
+         '<div class="r2">'+s.reason+' · 把握度 '+s.confidence+'/10</div>'+
+         '<div class="eq">'+Array(12).fill(0).map(()=>'<i style="animation-delay:'+(Math.random()*.8)+'s"></i>').join('')+'</div></div>'});
+    out.innerHTML=h;
+  }catch(e){out.innerHTML='<div style="color:var(--pink);padding:14px;font-size:16px">✕ 回放失败：'+e.message+'</div>'}
+}
+
+function initAll(){setTimeout(()=>dispatchEvent(new Event('resize')),200);
+  initTick();initMix();initTicker();startTicker();
+  setInterval(addTick,80);setInterval(updMix,140);setInterval(addLog,220)}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='evtInput')runEvent()});
+addEventListener('resize',()=>{tInst&&tInst.resize()});
+</script>
+</body>
+</html>
