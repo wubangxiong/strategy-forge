@@ -30,6 +30,7 @@
     try {
       var c = document.getElementById('contactModal'); if (c) c.classList.remove('show');
       var d = document.getElementById('dqContact'); if (d) d.classList.remove('show');
+      var m = document.getElementById('modal'); if (m) m.classList.remove('show');
       var q = document.getElementById('qqMask'); if (q) { q.classList.remove('on'); q.setAttribute('aria-hidden', 'true'); q.style.display = 'none'; }
     } catch (e) {}
   }
@@ -37,6 +38,8 @@
     try {
       if (typeof window.showContact === 'function') { window.showContact(true); return; }
       if (typeof window.openContact === 'function') { window.openContact(); return; }
+      var m = document.getElementById('modal');
+      if (m) { m.classList.add('show'); return; }
       var c = document.getElementById('contactModal'); if (c) { c.classList.add('show'); return; }
       var q = document.getElementById('qqMask'); if (q) { q.style.display = ''; q.classList.add('on'); q.setAttribute('aria-hidden', 'false'); }
     } catch (e) {}
@@ -81,7 +84,7 @@
   }
   var done = false;
   function waitDone(n) {
-    if (done || n > 240) return;
+    if (done || n > 1200) return;
     var host = document.querySelector('swarm-rebuild');
     var txt = '';
     try { txt = host && host.shadowRoot ? host.shadowRoot.textContent : ''; } catch (e) {}
